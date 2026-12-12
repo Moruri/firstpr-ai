@@ -10,7 +10,7 @@ A good result shows up to three issue links, the reason each one fits and a conc
 
 **Demo on Day 05** — A Python beginner gets one useful recommendation and can explain why it won.
 
-- [ ] **Day 01 · Make the first match.** Copy the sample below into `examples/issues.json`. Write a small Python CLI using the standard library. Show open, unassigned issues tagged with the requested skill. Test that `python -m firstpr --skill python` prints only #12 with the sample.
+- [x] **Day 01 · Make the first match.** Copy the sample below into `examples/issues.json`. Write a small Python CLI using the standard library. Show open, unassigned issues tagged with the requested skill. Test that `python -m firstpr --skill python` prints only #12 with the sample.
 - [ ] **Day 02 · Handle messy inputs.** Trim spaces, ignore letter case and handle missing labels. Test that `" Python "` gives the same result as `"python"` and that an unlabeled issue never crashes the program.
 - [ ] **Day 03 · Support several skills.** Accept repeated skill flags. Match any of them, show shared labels and return each issue once. Test Python plus pytest against #12.
 - [ ] **Day 04 · Rank the matches.** Add four eligible examples. Award one point per matched skill and one for a good-first-issue label. Break ties by ascending issue number. Verify the top three stay the same when you shuffle the input.

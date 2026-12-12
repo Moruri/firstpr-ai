@@ -4,7 +4,25 @@ Find open GitHub issues that match your skills and get a first step from the pro
 
 > I know Python and pytest. Which issue could I start with?
 
+## Try the offline matcher
+
+Run from the repository root with Python 3. No third-party packages or GitHub credentials are needed.
+
+```sh
+python -m firstpr --skill python
+```
+
+Expected output
+
+```text
+#12 Add a test for a blank CSV row
+```
+
+The command matches an exact label in [the sample data](examples/issues.json) and prints only open, unassigned issues. Try `--skill docs` to find the documentation issue.
+
 The first offline example uses four fictional issues. Only #12 is open, unassigned and tagged with Python. Issue #21 is closed and #25 already has a contributor.
+
+Run the offline tests with `python -m unittest -v`.
 
 ## Build plan
 
