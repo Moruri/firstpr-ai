@@ -1,0 +1,6 @@
+[
+  {"number":12,"title":"Add a test for a blank CSV row","state":"open","assigned":false,"labels":["python","pytest","good first issue"]},
+  {"number":18,"title":"Correct the installation guide","state":"open","assigned":false,"labels":["docs"]},
+  {"number":21,"title":"Improve Python error messages","state":"closed","assigned":false,"labels":["python"]},
+  {"number":25,"title":"Test the CSV reader","state":"open","assigned":true,"labels":["python","pytest"]}
+]
