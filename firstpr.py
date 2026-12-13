@@ -8,13 +8,20 @@ SAMPLE = Path(__file__).resolve().parent / "examples" / "issues.json"
 
 
 def matching_issues(issues, skill):
-    """Return available issues whose labels include the requested skill."""
+    """Match whole labels without changing the original issue data."""
+    skill = skill.strip().casefold()
+    if not skill:
+        return []
+
     return [
         issue
         for issue in issues
         if issue["state"] == "open"
         and not issue["assigned"]
-        and skill in issue["labels"]
+        and any(
+            isinstance(label, str) and label.strip().casefold() == skill
+            for label in (issue.get("labels") or [])
+        )
     ]
 
 
@@ -22,7 +29,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Find open, unassigned issues in the offline sample."
     )
-    parser.add_argument("--skill", required=True, help="Exact issue label, e.g. python")
+    parser.add_argument("--skill", required=True, help="Issue label, case-insensitive")
     args = parser.parse_args()
 
     issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
