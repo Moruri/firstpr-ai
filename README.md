@@ -18,7 +18,9 @@ Expected output
 #12 Add a test for a blank CSV row
 ```
 
-The command matches an exact label in [the sample data](examples/issues.json) and prints only open, unassigned issues. Try `--skill docs` to find the documentation issue.
+The matcher checks whole labels in [the sample data](examples/issues.json). It ignores capitalization and surrounding whitespace on both the skill and the label. For example, `python -m firstpr --skill " Python "` also returns only #12.
+
+Only open, unassigned issues with a matching label appear. Unlabeled issues are skipped, and a blank skill returns no matches. Try `--skill docs` to find the documentation issue.
 
 The first offline example uses four fictional issues. Only #12 is open, unassigned and tagged with Python. Issue #21 is closed and #25 already has a contributor.
 

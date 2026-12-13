@@ -7,16 +7,38 @@ from firstpr import matching_issues
 
 
 class FirstPRTests(unittest.TestCase):
-    def test_python_cli_prints_only_the_available_python_issue(self):
+    def run_cli(self, skill):
         result = subprocess.run(
-            [sys.executable, "-m", "firstpr", "--skill", "python"],
+            [sys.executable, "-m", "firstpr", "--skill", skill],
             cwd=Path(__file__).resolve().parent,
             text=True,
             capture_output=True,
             check=True,
         )
-        self.assertEqual(result.stdout, "#12 Add a test for a blank CSV row\n")
         self.assertEqual(result.stderr, "")
+        return result.stdout
+
+    def test_python_cli_prints_only_the_available_python_issue(self):
+        self.assertEqual(self.run_cli("python"), "#12 Add a test for a blank CSV row\n")
+
+    def test_cli_ignores_case_and_surrounding_spaces(self):
+        self.assertEqual(self.run_cli(" Python "), self.run_cli("python"))
+
+    def test_normalizes_labels_and_skips_unlabeled_issues(self):
+        available = {"state": "open", "assigned": False}
+        match = dict(available, number=4, labels=[None, "  Good First Issue "])
+        issues = [
+            dict(available, number=1),
+            dict(available, number=2, labels=[]),
+            dict(available, number=3, labels=None),
+            match,
+        ]
+        self.assertEqual(matching_issues(issues, "good first issue"), [match])
+        self.assertEqual(match["labels"], [None, "  Good First Issue "])
+
+    def test_blank_skill_does_not_match_a_blank_label(self):
+        issue = {"state": "open", "assigned": False, "labels": [" "]}
+        self.assertEqual(matching_issues([issue], " "), [])
 
     def test_filters_closed_assigned_and_unrelated_issues(self):
         available = {"state": "open", "assigned": False, "labels": ["docs"]}
