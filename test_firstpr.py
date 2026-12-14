@@ -1,9 +1,11 @@
+import json
+import random
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from firstpr import issue_matches, matching_issues
+from firstpr import SAMPLE, issue_matches, matching_issues
 
 
 class FirstPRTests(unittest.TestCase):
@@ -48,6 +50,44 @@ class FirstPRTests(unittest.TestCase):
         matches = list(issue_matches(issues, skills))
         self.assertEqual(matches, [(issue, ["pytest", "python"])])
         self.assertEqual(matching_issues(issues, skills), [issue])
+
+    def test_cli_ranks_by_skill_count_and_beginner_bonus(self):
+        output = self.run_cli("javascript", "css")
+        self.assertEqual(
+            output.splitlines(),
+            [
+                "#52 Show a loading indicator during search [javascript, css]",
+                "#37 Keep the active filter visible [javascript, css]",
+                "#41 Improve keyboard focus contrast [css]",
+            ],
+        )
+
+    def test_top_three_survive_shuffling_and_repeated_skills(self):
+        issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+        rng = random.Random(42)
+        for _ in range(20):
+            rng.shuffle(issues)
+            matches = matching_issues(issues, ["javascript", "css", " JavaScript "])
+            self.assertEqual([issue["number"] for issue in matches], [52, 37, 41])
+
+    def test_numeric_tie_break_at_cutoff_and_single_bonus(self):
+        def issue(number, *labels):
+            return {
+                "number": number,
+                "state": "open",
+                "assigned": False,
+                "labels": list(labels),
+            }
+
+        issues = [
+            issue(10, "css"),
+            issue(2, "css"),
+            issue(20, "css", " Good First Issue ", "good-first-issue"),
+            issue(15, "css", "javascript"),
+            issue(1, "good first issue"),
+        ]
+        matches = matching_issues(issues, ["css", "javascript"])
+        self.assertEqual([item["number"] for item in matches], [15, 20, 2])
 
     def test_cli_ignores_case_and_surrounding_spaces(self):
         self.assertEqual(self.run_cli(" Python "), self.run_cli("python"))
