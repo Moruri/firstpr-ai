@@ -22,7 +22,7 @@ The matcher checks whole labels in [the sample data](examples/issues.json). It i
 
 Only open, unassigned issues with a matching label appear. Unlabeled issues are skipped, and blank skills are ignored. Try `--skill docs` to find the documentation issue.
 
-The first offline example uses four fictional issues. Only #12 is open, unassigned and tagged with Python. Issue #21 is closed and #25 already has a contributor.
+The offline sample contains eight fictional issues. Only #12 is open, unassigned and tagged with Python. Issue #21 is closed and #25 already has a contributor.
 
 ### Search with several skills
 
@@ -37,6 +37,16 @@ python -m firstpr --skill python --skill pytest
 ```
 
 Try replacing `pytest` with `docs` to see both #12 and #18, each with its own matching label.
+
+### Rank the top three
+
+Each distinct matching skill earns one point. A matching issue with the `good first issue` or `good-first-issue` label earns one extra point. Higher scores come first. The lower issue number wins a tie.
+
+```sh
+python -m firstpr --skill javascript --skill css
+```
+
+Four issues qualify. The command returns #52, #37 and #41 in that order. Issues #37 and #41 tie at two points, so #37 comes first. Issue #31 earns one point and falls outside the top three.
 
 Run the offline tests with `python -m unittest -v`.
 
