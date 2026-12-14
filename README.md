@@ -20,9 +20,23 @@ Expected output
 
 The matcher checks whole labels in [the sample data](examples/issues.json). It ignores capitalization and surrounding whitespace on both the skill and the label. For example, `python -m firstpr --skill " Python "` also returns only #12.
 
-Only open, unassigned issues with a matching label appear. Unlabeled issues are skipped, and a blank skill returns no matches. Try `--skill docs` to find the documentation issue.
+Only open, unassigned issues with a matching label appear. Unlabeled issues are skipped, and blank skills are ignored. Try `--skill docs` to find the documentation issue.
 
 The first offline example uses four fictional issues. Only #12 is open, unassigned and tagged with Python. Issue #21 is closed and #25 already has a contributor.
+
+### Search with several skills
+
+Repeat `--skill` to find issues matching **any** requested skill. Each issue appears once. With multiple flags, brackets show the matching labels in the order you requested them.
+
+```sh
+python -m firstpr --skill python --skill pytest
+```
+
+```text
+#12 Add a test for a blank CSV row [python, pytest]
+```
+
+Try replacing `pytest` with `docs` to see both #12 and #18, each with its own matching label.
 
 Run the offline tests with `python -m unittest -v`.
 

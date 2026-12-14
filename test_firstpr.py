@@ -3,13 +3,14 @@ import sys
 import unittest
 from pathlib import Path
 
-from firstpr import matching_issues
+from firstpr import issue_matches, matching_issues
 
 
 class FirstPRTests(unittest.TestCase):
-    def run_cli(self, skill):
+    def run_cli(self, *skills):
+        flags = [arg for skill in skills for arg in ("--skill", skill)]
         result = subprocess.run(
-            [sys.executable, "-m", "firstpr", "--skill", skill],
+            [sys.executable, "-m", "firstpr", *flags],
             cwd=Path(__file__).resolve().parent,
             text=True,
             capture_output=True,
@@ -20,6 +21,33 @@ class FirstPRTests(unittest.TestCase):
 
     def test_python_cli_prints_only_the_available_python_issue(self):
         self.assertEqual(self.run_cli("python"), "#12 Add a test for a blank CSV row\n")
+
+    def test_cli_shows_both_shared_labels_once(self):
+        result = self.run_cli("python", "pytest")
+        self.assertEqual(result, "#12 Add a test for a blank CSV row [python, pytest]\n")
+
+    def test_cli_matches_either_skill_and_shows_only_shared_labels(self):
+        result = self.run_cli(" Python ", "docs", "PYTHON", " ")
+        self.assertEqual(
+            result.splitlines(),
+            [
+                "#12 Add a test for a blank CSV row [python]",
+                "#18 Correct the installation guide [docs]",
+            ],
+        )
+
+    def test_duplicate_labels_and_issue_numbers_do_not_repeat_results(self):
+        issue = {
+            "number": 12,
+            "state": "open",
+            "assigned": False,
+            "labels": ["Python", " python ", "pytest"],
+        }
+        issues = [issue, issue.copy()]
+        skills = ["pytest", " PYTHON ", "python"]
+        matches = list(issue_matches(issues, skills))
+        self.assertEqual(matches, [(issue, ["pytest", "python"])])
+        self.assertEqual(matching_issues(issues, skills), [issue])
 
     def test_cli_ignores_case_and_surrounding_spaces(self):
         self.assertEqual(self.run_cli(" Python "), self.run_cli("python"))
