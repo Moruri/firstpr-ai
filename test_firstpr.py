@@ -22,19 +22,35 @@ class FirstPRTests(unittest.TestCase):
         return result.stdout
 
     def test_python_cli_prints_only_the_available_python_issue(self):
-        self.assertEqual(self.run_cli("python"), "#12 Add a test for a blank CSV row\n")
+        self.assertEqual(
+            self.run_cli("python"),
+            "#12 Add a test for a blank CSV row [python] "
+            "(score 2 = 1 skill + 1 beginner bonus)\n",
+        )
+
+    def test_cli_explains_an_empty_shortlist(self):
+        self.assertEqual(
+            self.run_cli("rust"),
+            "No matching open, unassigned issues. Try another skill.\n",
+        )
 
     def test_cli_shows_both_shared_labels_once(self):
         result = self.run_cli("python", "pytest")
-        self.assertEqual(result, "#12 Add a test for a blank CSV row [python, pytest]\n")
+        self.assertEqual(
+            result,
+            "#12 Add a test for a blank CSV row [python, pytest] "
+            "(score 3 = 2 skills + 1 beginner bonus)\n",
+        )
 
     def test_cli_matches_either_skill_and_shows_only_shared_labels(self):
         result = self.run_cli(" Python ", "docs", "PYTHON", " ")
         self.assertEqual(
             result.splitlines(),
             [
-                "#12 Add a test for a blank CSV row [python]",
-                "#18 Correct the installation guide [docs]",
+                "#12 Add a test for a blank CSV row [python] "
+                "(score 2 = 1 skill + 1 beginner bonus)",
+                "#18 Correct the installation guide [docs] "
+                "(score 1 = 1 skill + 0 beginner bonus)",
             ],
         )
 
@@ -56,9 +72,12 @@ class FirstPRTests(unittest.TestCase):
         self.assertEqual(
             output.splitlines(),
             [
-                "#52 Show a loading indicator during search [javascript, css]",
-                "#37 Keep the active filter visible [javascript, css]",
-                "#41 Improve keyboard focus contrast [css]",
+                "#52 Show a loading indicator during search [javascript, css] "
+                "(score 3 = 2 skills + 1 beginner bonus)",
+                "#37 Keep the active filter visible [javascript, css] "
+                "(score 2 = 2 skills + 0 beginner bonus)",
+                "#41 Improve keyboard focus contrast [css] "
+                "(score 2 = 1 skill + 1 beginner bonus)",
             ],
         )
 
