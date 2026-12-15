@@ -2,14 +2,26 @@
 
 import argparse
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 SAMPLE = Path(__file__).resolve().parent / "examples" / "issues.json"
 BEGINNER_LABELS = {"good first issue", "good-first-issue"}
 
 
-def issue_matches(issues, skills):
-    """Yield up to three ranked issues with shared labels in request order."""
+@dataclass
+class Match:
+    issue: dict
+    shared: list
+    beginner_bonus: int
+
+    @property
+    def score(self):
+        return len(self.shared) + self.beginner_bonus
+
+
+def ranked_matches(issues, skills):
+    """Keep the scoring details for the top three available issues."""
     if isinstance(skills, str):
         skills = [skills]
     requested = dict.fromkeys(skill.strip().casefold() for skill in skills)
@@ -28,11 +40,16 @@ def issue_matches(issues, skills):
         if shared and issue["number"] not in seen:
             seen.add(issue["number"])
             bonus = int(not labels.isdisjoint(BEGINNER_LABELS))
-            matches.append((len(shared) + bonus, issue, shared))
+            matches.append(Match(issue, shared, bonus))
 
-    matches.sort(key=lambda match: (-match[0], match[1]["number"]))
-    for _, issue, shared in matches[:3]:
-        yield issue, shared
+    matches.sort(key=lambda match: (-match.score, match.issue["number"]))
+    return matches[:3]
+
+
+def issue_matches(issues, skills):
+    """Yield each shortlisted issue and its shared labels in request order."""
+    for match in ranked_matches(issues, skills):
+        yield match.issue, match.shared
 
 
 def matching_issues(issues, skill):
@@ -53,9 +70,19 @@ def main():
     args = parser.parse_args()
 
     issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
-    for issue, shared in issue_matches(issues, args.skill):
-        suffix = f" [{', '.join(shared)}]" if len(args.skill) > 1 else ""
-        print(f"#{issue['number']} {issue['title']}{suffix}")
+    matches = ranked_matches(issues, args.skill)
+    if not matches:
+        print("No matching open, unassigned issues. Try another skill.")
+        return
+
+    for match in matches:
+        issue = match.issue
+        count = len(match.shared)
+        unit = "skill" if count == 1 else "skills"
+        print(
+            f"#{issue['number']} {issue['title']} [{', '.join(match.shared)}] "
+            f"(score {match.score} = {count} {unit} + {match.beginner_bonus} beginner bonus)"
+        )
 
 
 if __name__ == "__main__":

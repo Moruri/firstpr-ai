@@ -4,7 +4,7 @@ Find open GitHub issues that match your skills and get a first step from the pro
 
 > I know Python and pytest. Which issue could I start with?
 
-## Try the offline matcher
+## Milestone 1 demo · Find an issue offline
 
 Run from the repository root with Python 3. No third-party packages or GitHub credentials are needed.
 
@@ -12,11 +12,25 @@ Run from the repository root with Python 3. No third-party packages or GitHub cr
 python -m firstpr --skill python
 ```
 
-Expected output
+```text
+#12 Add a test for a blank CSV row [python] (score 2 = 1 skill + 1 beginner bonus)
+```
+
+Issue #12 earns one point for matching Python and one for its `good first issue` label. The score explains the ranking. It does not estimate how long the task will take.
+
+### An unknown skill
+
+```sh
+python -m firstpr --skill rust
+```
 
 ```text
-#12 Add a test for a blank CSV row
+No matching open, unassigned issues. Try another skill.
 ```
+
+The sample has no Rust issue. An empty search exits successfully.
+
+### Matching rules
 
 The matcher checks whole labels in [the sample data](examples/issues.json). It ignores capitalization and surrounding whitespace on both the skill and the label. For example, `python -m firstpr --skill " Python "` also returns only #12.
 
@@ -26,14 +40,14 @@ The offline sample contains eight fictional issues. Only #12 is open, unassigned
 
 ### Search with several skills
 
-Repeat `--skill` to find issues matching **any** requested skill. Each issue appears once. With multiple flags, brackets show the matching labels in the order you requested them.
+Repeat `--skill` to find issues matching **any** requested skill. Each issue appears once. Brackets show the matching labels in the order you requested them.
 
 ```sh
 python -m firstpr --skill python --skill pytest
 ```
 
 ```text
-#12 Add a test for a blank CSV row [python, pytest]
+#12 Add a test for a blank CSV row [python, pytest] (score 3 = 2 skills + 1 beginner bonus)
 ```
 
 Try replacing `pytest` with `docs` to see both #12 and #18, each with its own matching label.
@@ -46,7 +60,13 @@ Each distinct matching skill earns one point. A matching issue with the `good fi
 python -m firstpr --skill javascript --skill css
 ```
 
-Four issues qualify. The command returns #52, #37 and #41 in that order. Issues #37 and #41 tie at two points, so #37 comes first. Issue #31 earns one point and falls outside the top three.
+```text
+#52 Show a loading indicator during search [javascript, css] (score 3 = 2 skills + 1 beginner bonus)
+#37 Keep the active filter visible [javascript, css] (score 2 = 2 skills + 0 beginner bonus)
+#41 Improve keyboard focus contrast [css] (score 2 = 1 skill + 1 beginner bonus)
+```
+
+Four issues qualify. Issues #37 and #41 tie at two points, so #37 comes first. Issue #31 earns one point and falls outside the top three.
 
 Run the offline tests with `python -m unittest -v`.
 
