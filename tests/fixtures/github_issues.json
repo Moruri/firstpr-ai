@@ -1,0 +1,22 @@
+[
+  {
+    "number": 73,
+    "title": "Explain how to read a CSV header",
+    "state": "open",
+    "assignee": null,
+    "assignees": [],
+    "labels": [{"name": "Python"}, {"name": "good first issue"}],
+    "html_url": "https://github.com/Demo-Team/first_pr.ai/issues/73",
+    "body": "Add a short example.\nKeep the header row."
+  },
+  {
+    "number": 81,
+    "title": "Document the parser",
+    "state": "open",
+    "assignee": {"login": "demo-writer"},
+    "assignees": [{"login": "demo-writer"}],
+    "labels": [],
+    "html_url": "https://github.com/Demo-Team/first_pr.ai/issues/81",
+    "body": null
+  }
+]

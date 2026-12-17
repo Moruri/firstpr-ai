@@ -1,10 +1,11 @@
-"""Match a contributor's skills against the offline FirstPR sample."""
+"""Match a contributor's skills against sample or public GitHub issues."""
 
 import argparse
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 SAMPLE = Path(__file__).resolve().parent / "examples" / "issues.json"
 BEGINNER_LABELS = {"good first issue", "good-first-issue"}
@@ -70,9 +71,35 @@ def parse_repo(value):
     return value
 
 
-def main():
+def local_issue(record):
+    """Convert a GitHub issue to the fields used by FirstPR."""
+    return {
+        "number": record["number"],
+        "title": record["title"],
+        "state": record["state"],
+        "assigned": bool(record.get("assignees") or record.get("assignee")),
+        "labels": [
+            label if isinstance(label, str) else label["name"]
+            for label in record.get("labels") or []
+        ],
+        "url": record["html_url"],
+        "body": record.get("body") or "",
+    }
+
+
+def fetch_issues(repo):
+    """Read the first page of open records from a public repository."""
+    request = Request(
+        f"https://api.github.com/repos/{repo}/issues?state=open&page=1",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "FirstPR"},
+    )
+    with urlopen(request, timeout=10) as response:
+        return [local_issue(record) for record in json.load(response)]
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Find open, unassigned issues in the offline sample."
+        description="Find open, unassigned issues in the sample or a public repository."
     )
     parser.add_argument(
         "--skill",
@@ -84,15 +111,20 @@ def main():
         "--repo",
         type=parse_repo,
         metavar="owner/name",
-        help="Check the repository format offline without fetching issues.",
+        help="Search the first page of open issues on GitHub.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.repo:
-        print(f"Valid repository format: {args.repo}. No issues fetched.")
-        return
+        try:
+            issues = fetch_issues(args.repo)
+        except OSError as error:
+            if isinstance(getattr(error, "reason", error), TimeoutError):
+                parser.exit(1, "GitHub request timed out. Try again later.\n")
+            parser.exit(1, "Could not fetch GitHub issues.\n")
+    else:
+        issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
 
-    issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
     matches = ranked_matches(issues, args.skill)
     if not matches:
         print("No matching open, unassigned issues. Try another skill.")
@@ -106,6 +138,8 @@ def main():
             f"#{issue['number']} {issue['title']} [{', '.join(match.shared)}] "
             f"(score {match.score} = {count} {unit} + {match.beginner_bonus} beginner bonus)"
         )
+        if issue.get("url"):
+            print(issue["url"])
 
 
 if __name__ == "__main__":
