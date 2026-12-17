@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -57,6 +58,18 @@ def matching_issues(issues, skill):
     return [issue for issue, _ in issue_matches(issues, skill)]
 
 
+def parse_repo(value):
+    """Validate the repository path locally without checking its existence."""
+    owner, _, name = value.partition("/")
+    if (
+        not re.fullmatch(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", owner)
+        or not re.fullmatch(r"[A-Za-z0-9_.-]+", name)
+        or name in {".", ".."}
+    ):
+        raise argparse.ArgumentTypeError("expected owner/name")
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Find open, unassigned issues in the offline sample."
@@ -67,7 +80,17 @@ def main():
         required=True,
         help="Issue label, case-insensitive. Repeat to match any supplied skill.",
     )
+    parser.add_argument(
+        "--repo",
+        type=parse_repo,
+        metavar="owner/name",
+        help="Check the repository format offline without fetching issues.",
+    )
     args = parser.parse_args()
+
+    if args.repo:
+        print(f"Valid repository format: {args.repo}. No issues fetched.")
+        return
 
     issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
     matches = ranked_matches(issues, args.skill)

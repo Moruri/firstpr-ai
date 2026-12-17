@@ -9,17 +9,41 @@ from firstpr import SAMPLE, issue_matches, matching_issues
 
 
 class FirstPRTests(unittest.TestCase):
-    def run_cli(self, *skills):
-        flags = [arg for skill in skills for arg in ("--skill", skill)]
-        result = subprocess.run(
+    def invoke_cli(self, *flags):
+        return subprocess.run(
             [sys.executable, "-m", "firstpr", *flags],
             cwd=Path(__file__).resolve().parent,
             text=True,
             capture_output=True,
-            check=True,
         )
+
+    def run_cli(self, *skills):
+        flags = [arg for skill in skills for arg in ("--skill", skill)]
+        result = self.invoke_cli(*flags)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         return result.stdout
+
+    def test_repo_accepts_owner_and_name_without_showing_sample_issues(self):
+        result = self.invoke_cli("--repo", "Demo-Team/first_pr.ai", "--skill", "python")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(
+            result.stdout,
+            "Valid repository format: Demo-Team/first_pr.ai. No issues fetched.\n",
+        )
+
+    def test_repo_rejects_malformed_paths_before_matching(self):
+        invalid = (
+            "", "demo", "/app", "demo/", "demo/app/issues", "demo/a b",
+            "demo/..", "demo-/app", "https://github.com/demo/app",
+        )
+        for repo in invalid:
+            with self.subTest(repo=repo):
+                result = self.invoke_cli("--skill", "python", "--repo", repo)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("argument --repo: expected owner/name", result.stderr)
 
     def test_python_cli_prints_only_the_available_python_issue(self):
         self.assertEqual(
