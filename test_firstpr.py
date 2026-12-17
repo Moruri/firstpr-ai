@@ -1,11 +1,20 @@
+import io
 import json
 import random
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
+
+import firstpr
 
 from firstpr import SAMPLE, issue_matches, matching_issues
+
+
+PAGE = Path(__file__).parent / "tests" / "fixtures" / "github_issues.json"
 
 
 class FirstPRTests(unittest.TestCase):
@@ -24,14 +33,53 @@ class FirstPRTests(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         return result.stdout
 
-    def test_repo_accepts_owner_and_name_without_showing_sample_issues(self):
-        result = self.invoke_cli("--repo", "Demo-Team/first_pr.ai", "--skill", "python")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stderr, "")
+    @patch("firstpr.urlopen")
+    def test_fetch_one_page_preserves_issue_details(self, opener):
+        opener.return_value = io.BytesIO(PAGE.read_bytes())
+        first, second = firstpr.fetch_issues("Demo-Team/first_pr.ai")
+        opener.assert_called_once()
+        request = opener.call_args[0][0]
         self.assertEqual(
-            result.stdout,
-            "Valid repository format: Demo-Team/first_pr.ai. No issues fetched.\n",
+            request.full_url,
+            "https://api.github.com/repos/Demo-Team/first_pr.ai/issues?state=open&page=1",
         )
+        self.assertGreater(opener.call_args[1]["timeout"], 0)
+        self.assertEqual(first, {
+            "number": 73,
+            "title": "Explain how to read a CSV header",
+            "state": "open",
+            "assigned": False,
+            "labels": ["Python", "good first issue"],
+            "url": "https://github.com/Demo-Team/first_pr.ai/issues/73",
+            "body": "Add a short example.\nKeep the header row.",
+        })
+        self.assertTrue(second["assigned"])
+        self.assertEqual(second["body"], "")
+        self.assertEqual(second["labels"], [])
+
+    @patch("firstpr.urlopen")
+    def test_repo_ranks_saved_page_without_showing_sample_issues(self, opener):
+        opener.return_value = io.BytesIO(PAGE.read_bytes())
+        with redirect_stdout(io.StringIO()) as output:
+            firstpr.main(["--repo", "Demo-Team/first_pr.ai", "--skill", "python"])
+        self.assertEqual(
+            output.getvalue(),
+            "#73 Explain how to read a CSV header [python] "
+            "(score 2 = 1 skill + 1 beginner bonus)\n"
+            "https://github.com/Demo-Team/first_pr.ai/issues/73\n",
+        )
+
+    @patch("firstpr.urlopen")
+    def test_timeout_exits_without_falling_back_to_sample(self, opener):
+        for error in (TimeoutError(), URLError(TimeoutError())):
+            with self.subTest(error=error):
+                opener.side_effect = error
+                with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                    with self.assertRaises(SystemExit) as failure:
+                        firstpr.main(["--repo", "demo/app", "--skill", "python"])
+                self.assertEqual(failure.exception.code, 1)
+                self.assertIn("timed out", err.getvalue())
+                self.assertEqual(out.getvalue(), "")
 
     def test_repo_rejects_malformed_paths_before_matching(self):
         invalid = (

@@ -70,7 +70,7 @@ Four issues qualify. Issues #37 and #41 tie at two points, so #37 comes first. I
 
 Run the offline tests with `python -m unittest -v`.
 
-## Check a repository name
+## Search a public repository
 
 Pass the owner and repository name separated by one slash. Omit the GitHub URL and any extra path such as `/issues`.
 
@@ -78,11 +78,15 @@ Pass the owner and repository name separated by one slash. Omit the GitHub URL a
 python -m firstpr --repo Moruri/firstpr-ai --skill python
 ```
 
-```text
-Valid repository format: Moruri/firstpr-ai. No issues fetched.
-```
+With `--repo`, FirstPR makes one request to GitHub and ranks the first page of open records. Each match includes its GitHub link. FirstPR keeps the description for later use. The issues endpoint can also return pull requests, so check the link before choosing a task.
 
-This checks the format offline. It exits before ranking, so you won't see sample issues attributed to that repository. Leave out `--repo` to search the sample.
+The request uses a 10-second timeout. A timeout exits with code 1 and leaves the shortlist empty. Omit `--repo` to search the offline sample.
+
+To reproduce the repository search offline, run the test below. It uses a [fictional GitHub response](tests/fixtures/github_issues.json) and checks that the CLI recommends #73 with its link.
+
+```sh
+python -m unittest -v test_firstpr.FirstPRTests.test_repo_ranks_saved_page_without_showing_sample_issues
+```
 
 ## Build plan
 
