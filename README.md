@@ -70,6 +70,20 @@ Four issues qualify. Issues #37 and #41 tie at two points, so #37 comes first. I
 
 Run the offline tests with `python -m unittest -v`.
 
+## Check a repository name
+
+Pass the owner and repository name separated by one slash. Omit the GitHub URL and any extra path such as `/issues`.
+
+```sh
+python -m firstpr --repo Moruri/firstpr-ai --skill python
+```
+
+```text
+Valid repository format: Moruri/firstpr-ai. No issues fetched.
+```
+
+This checks the format offline. It exits before ranking, so you won't see sample issues attributed to that repository. Leave out `--repo` to search the sample.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
