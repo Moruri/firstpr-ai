@@ -18,5 +18,33 @@
     "labels": [],
     "html_url": "https://github.com/Demo-Team/first_pr.ai/issues/81",
     "body": null
+  },
+  {
+    "number": 82,
+    "title": "Implement the CSV reader",
+    "state": "open",
+    "pull_request": {},
+    "assignee": null,
+    "assignees": [],
+    "labels": [{"name": "Python"}],
+    "html_url": "https://github.com/Demo-Team/first_pr.ai/pull/82"
+  },
+  {
+    "number": 83,
+    "title": "Update an old Python example",
+    "state": "closed",
+    "assignee": null,
+    "assignees": [],
+    "labels": [{"name": "Python"}],
+    "html_url": "https://github.com/Demo-Team/first_pr.ai/issues/83"
+  },
+  {
+    "number": 84,
+    "title": "Test empty CSV files",
+    "state": "open",
+    "assignee": null,
+    "assignees": [{"login": "demo-one"}, {"login": "demo-two"}],
+    "labels": [{"name": "Python"}],
+    "html_url": "https://github.com/Demo-Team/first_pr.ai/issues/84"
   }
 ]

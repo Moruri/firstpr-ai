@@ -36,7 +36,7 @@ class FirstPRTests(unittest.TestCase):
     @patch("firstpr.urlopen")
     def test_fetch_one_page_preserves_issue_details(self, opener):
         opener.return_value = io.BytesIO(PAGE.read_bytes())
-        first, second = firstpr.fetch_issues("Demo-Team/first_pr.ai")
+        issues = firstpr.fetch_issues("Demo-Team/first_pr.ai")
         opener.assert_called_once()
         request = opener.call_args[0][0]
         self.assertEqual(
@@ -44,7 +44,7 @@ class FirstPRTests(unittest.TestCase):
             "https://api.github.com/repos/Demo-Team/first_pr.ai/issues?state=open&page=1",
         )
         self.assertGreater(opener.call_args[1]["timeout"], 0)
-        self.assertEqual(first, {
+        self.assertEqual(issues[0], {
             "number": 73,
             "title": "Explain how to read a CSV header",
             "state": "open",
@@ -53,9 +53,25 @@ class FirstPRTests(unittest.TestCase):
             "url": "https://github.com/Demo-Team/first_pr.ai/issues/73",
             "body": "Add a short example.\nKeep the header row.",
         })
+
+    def test_local_issue_handles_assigned_record_with_no_description(self):
+        second = firstpr.local_issue(json.loads(PAGE.read_text())[1])
         self.assertTrue(second["assigned"])
         self.assertEqual(second["body"], "")
         self.assertEqual(second["labels"], [])
+
+    @patch("firstpr.urlopen")
+    def test_mixed_page_keeps_only_open_unassigned_issues(self, opener):
+        opener.return_value = io.BytesIO(PAGE.read_bytes())
+        issues = firstpr.fetch_issues("Demo-Team/first_pr.ai")
+        self.assertEqual([issue["number"] for issue in issues], [73])
+
+    @patch("firstpr.urlopen")
+    def test_single_assignee_alone_excludes_issue(self, opener):
+        record = json.loads(PAGE.read_text())[0]
+        record["assignee"] = {"login": "demo-writer"}
+        opener.return_value = io.BytesIO(json.dumps([record]).encode())
+        self.assertEqual(firstpr.fetch_issues("Demo-Team/first_pr.ai"), [])
 
     @patch("firstpr.urlopen")
     def test_repo_ranks_saved_page_without_showing_sample_issues(self, opener):

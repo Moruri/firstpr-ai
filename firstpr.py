@@ -22,6 +22,10 @@ class Match:
         return len(self.shared) + self.beginner_bonus
 
 
+def is_available(issue):
+    return issue["state"] == "open" and not issue["assigned"]
+
+
 def ranked_matches(issues, skills):
     """Keep the scoring details for the top three available issues."""
     if isinstance(skills, str):
@@ -31,7 +35,7 @@ def ranked_matches(issues, skills):
     seen = set()
     matches = []
     for issue in issues:
-        if issue["state"] != "open" or issue["assigned"]:
+        if not is_available(issue):
             continue
         labels = {
             label.strip().casefold()
@@ -88,13 +92,20 @@ def local_issue(record):
 
 
 def fetch_issues(repo):
-    """Read the first page of open records from a public repository."""
+    """Keep available issues from the first page of GitHub results."""
     request = Request(
         f"https://api.github.com/repos/{repo}/issues?state=open&page=1",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "FirstPR"},
     )
     with urlopen(request, timeout=10) as response:
-        return [local_issue(record) for record in json.load(response)]
+        issues = []
+        for record in json.load(response):
+            if "pull_request" in record:
+                continue
+            issue = local_issue(record)
+            if is_available(issue):
+                issues.append(issue)
+        return issues
 
 
 def main(argv=None):
