@@ -78,11 +78,11 @@ Pass the owner and repository name separated by one slash. Omit the GitHub URL a
 python -m firstpr --repo Moruri/firstpr-ai --skill python
 ```
 
-With `--repo`, FirstPR makes one request to GitHub and ranks the first page of open records. Each match includes its GitHub link. FirstPR keeps the description for later use. The issues endpoint can also return pull requests, so check the link before choosing a task.
+With `--repo`, FirstPR reads the first page of GitHub results. It skips pull requests, closed issues and issues with one or more assignees before ranking the remaining issues. Each match includes its GitHub link. FirstPR keeps the description for later use.
 
 The request uses a 10-second timeout. A timeout exits with code 1 and leaves the shortlist empty. Omit `--repo` to search the offline sample.
 
-To reproduce the repository search offline, run the test below. It uses a [fictional GitHub response](tests/fixtures/github_issues.json) and checks that the CLI recommends #73 with its link.
+To reproduce the repository search offline, run the test below. It uses a [fictional GitHub response](tests/fixtures/github_issues.json) containing five records. Only #73 is an open, unassigned issue, so the CLI shows just that issue and its link.
 
 ```sh
 python -m unittest -v test_firstpr.FirstPRTests.test_repo_ranks_saved_page_without_showing_sample_issues
