@@ -78,14 +78,22 @@ Pass the owner and repository name separated by one slash. Omit the GitHub URL a
 python -m firstpr --repo Moruri/firstpr-ai --skill python
 ```
 
-With `--repo`, FirstPR reads the first page of GitHub results. It skips pull requests, closed issues and issues with one or more assignees before ranking the remaining issues. Each match includes its GitHub link. FirstPR keeps the description for later use.
+With `--repo`, FirstPR reads up to three pages of GitHub results. It skips pull requests, closed issues and issues with one or more assignees before ranking the remaining issues. Each match includes its GitHub link. FirstPR keeps the description for later use.
 
-The request uses a 10-second timeout. A timeout exits with code 1 and leaves the shortlist empty. Omit `--repo` to search the offline sample.
+If an issue appears on multiple pages, FirstPR keeps the first eligible copy of its number within that repository. If GitHub lists another page after page three, FirstPR prints `Results truncated after 3 pages.` to standard error. The shortlist covers only the pages searched.
+
+Each request uses a 10-second timeout. A timeout exits with code 1 and leaves the shortlist empty. Omit `--repo` to search the offline sample.
 
 To reproduce the repository search offline, run the test below. It uses a [fictional GitHub response](tests/fixtures/github_issues.json) containing five records. Only #73 is an open, unassigned issue, so the CLI shows just that issue and its link.
 
 ```sh
 python -m unittest -v test_firstpr.FirstPRTests.test_repo_ranks_saved_page_without_showing_sample_issues
+```
+
+To check pagination offline, run these tests. The first places issue #73 on two pages and adds #91 on the second. The second checks the warning with and without a fourth page.
+
+```sh
+python -m unittest -v test_firstpr.FirstPRTests.test_duplicate_across_pages test_firstpr.FirstPRTests.test_three_page_limit_warns_only_if_more_results_exist
 ```
 
 ## Build plan

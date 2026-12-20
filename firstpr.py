@@ -3,10 +3,12 @@
 import argparse
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+MAX_PAGES = 3
 SAMPLE = Path(__file__).resolve().parent / "examples" / "issues.json"
 BEGINNER_LABELS = {"good first issue", "good-first-issue"}
 
@@ -92,20 +94,29 @@ def local_issue(record):
 
 
 def fetch_issues(repo):
-    """Keep available issues from the first page of GitHub results."""
-    request = Request(
-        f"https://api.github.com/repos/{repo}/issues?state=open&page=1",
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "FirstPR"},
-    )
-    with urlopen(request, timeout=10) as response:
-        issues = []
-        for record in json.load(response):
+    """Keep the first available copy of each issue number in this repository."""
+    issues = {}
+    for page in range(1, MAX_PAGES + 1):
+        request = Request(
+            f"https://api.github.com/repos/{repo}/issues?state=open&page={page}",
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "FirstPR"},
+        )
+        with urlopen(request, timeout=10) as response:
+            records = json.load(response)
+            links = response.headers.get("Link", "")
+
+        for record in records:
             if "pull_request" in record:
                 continue
             issue = local_issue(record)
             if is_available(issue):
-                issues.append(issue)
-        return issues
+                issues.setdefault(issue["number"], issue)
+
+        if 'rel="next"' not in links:
+            break
+    else:
+        print(f"Results truncated after {MAX_PAGES} pages.", file=sys.stderr)
+    return list(issues.values())
 
 
 def main(argv=None):
@@ -122,7 +133,7 @@ def main(argv=None):
         "--repo",
         type=parse_repo,
         metavar="owner/name",
-        help="Search the first page of open issues on GitHub.",
+        help=f"Search up to {MAX_PAGES} pages of open issues on GitHub.",
     )
     args = parser.parse_args(argv)
 
