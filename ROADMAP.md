@@ -37,7 +37,7 @@ A good result shows up to three issue links, the reason each one fits and a conc
 - [x] **Day 06 · Accept a repository.** Add a `--repo owner/name` option. Parse it separately from ranking. Test a valid name, an empty name and a path with extra segments.
 - [x] **Day 07 · Fetch one page.** Read public issues using GitHub's REST API. Convert each response to the local format and retain its link and description. Test with a saved synthetic response and a simulated timeout.
 - [x] **Day 08 · Filter the right records.** Drop pull requests, closed issues and items with any assignee. Verify that only a genuine open, unassigned issue survives a mixed response.
-- [ ] **Day 09 · Read more than one page.** Fetch at most three pages, deduplicate by issue number within the repo and flag truncated results. Test a duplicate crossing a page boundary.
+- [x] **Day 09 · Read more than one page.** Fetch at most three pages, deduplicate by issue number within the repo and flag truncated results. Test a duplicate crossing a page boundary.
 - [ ] **Day 10 · Make failures clear.** Distinguish a missing repository, a rate limit and a valid empty list. Test all three. Add a demo command for a public project and a second command that works offline.
 
 ## Milestone 3 · Measure whether ranking improves

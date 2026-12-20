@@ -17,6 +17,18 @@ from firstpr import SAMPLE, issue_matches, matching_issues
 PAGE = Path(__file__).parent / "tests" / "fixtures" / "github_issues.json"
 
 
+def github_page(records=None, next_page=None):
+    data = PAGE.read_bytes() if records is None else json.dumps(records).encode()
+    response = io.BytesIO(data)
+    response.headers = {}
+    if next_page:
+        url = "https://api.github.com/repos/Demo-Team/first_pr.ai/issues"
+        response.headers["Link"] = (
+            f'<{url}?page=1>; rel="first", <{url}?page={next_page}>; rel="next"'
+        )
+    return response
+
+
 class FirstPRTests(unittest.TestCase):
     def invoke_cli(self, *flags):
         return subprocess.run(
@@ -35,7 +47,7 @@ class FirstPRTests(unittest.TestCase):
 
     @patch("firstpr.urlopen")
     def test_fetch_one_page_preserves_issue_details(self, opener):
-        opener.return_value = io.BytesIO(PAGE.read_bytes())
+        opener.return_value = github_page()
         issues = firstpr.fetch_issues("Demo-Team/first_pr.ai")
         opener.assert_called_once()
         request = opener.call_args[0][0]
@@ -62,7 +74,7 @@ class FirstPRTests(unittest.TestCase):
 
     @patch("firstpr.urlopen")
     def test_mixed_page_keeps_only_open_unassigned_issues(self, opener):
-        opener.return_value = io.BytesIO(PAGE.read_bytes())
+        opener.return_value = github_page()
         issues = firstpr.fetch_issues("Demo-Team/first_pr.ai")
         self.assertEqual([issue["number"] for issue in issues], [73])
 
@@ -70,12 +82,12 @@ class FirstPRTests(unittest.TestCase):
     def test_single_assignee_alone_excludes_issue(self, opener):
         record = json.loads(PAGE.read_text())[0]
         record["assignee"] = {"login": "demo-writer"}
-        opener.return_value = io.BytesIO(json.dumps([record]).encode())
+        opener.return_value = github_page([record])
         self.assertEqual(firstpr.fetch_issues("Demo-Team/first_pr.ai"), [])
 
     @patch("firstpr.urlopen")
     def test_repo_ranks_saved_page_without_showing_sample_issues(self, opener):
-        opener.return_value = io.BytesIO(PAGE.read_bytes())
+        opener.return_value = github_page()
         with redirect_stdout(io.StringIO()) as output:
             firstpr.main(["--repo", "Demo-Team/first_pr.ai", "--skill", "python"])
         self.assertEqual(
@@ -84,6 +96,46 @@ class FirstPRTests(unittest.TestCase):
             "(score 2 = 1 skill + 1 beginner bonus)\n"
             "https://github.com/Demo-Team/first_pr.ai/issues/73\n",
         )
+
+    @patch("firstpr.urlopen")
+    def test_duplicate_across_pages(self, opener):
+        issue = json.loads(PAGE.read_text())[0]
+        another = dict(issue, number=91, html_url=issue["html_url"].replace("73", "91"))
+        last = github_page([dict(issue, title="Repeated copy"), another])
+        last.headers["Link"] = (
+            '<https://api.github.com/repos/Demo-Team/first_pr.ai/issues?page=1>; rel="prev"'
+        )
+        opener.side_effect = [github_page([issue], 2), last]
+        with redirect_stderr(io.StringIO()) as err:
+            issues = firstpr.fetch_issues("Demo-Team/first_pr.ai")
+        self.assertEqual([item["number"] for item in issues], [73, 91])
+        self.assertEqual(issues[0]["title"], issue["title"])
+        self.assertEqual(err.getvalue(), "")
+        urls = [call.args[0].full_url for call in opener.call_args_list]
+        base = "https://api.github.com/repos/Demo-Team/first_pr.ai/issues?state=open"
+        self.assertEqual(urls, [base + "&page=1", base + "&page=2"])
+
+    @patch("firstpr.urlopen")
+    def test_three_page_limit_warns_only_if_more_results_exist(self, opener):
+        assigned = json.loads(PAGE.read_text())[1]
+        for next_page in (None, 4):
+            with self.subTest(next_page=next_page):
+                opener.reset_mock()
+                opener.side_effect = [
+                    github_page([assigned], 2),
+                    github_page([assigned], 3),
+                    github_page(next_page=next_page),
+                ]
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    firstpr.main(["--repo", "Demo-Team/first_pr.ai", "--skill", "python"])
+                self.assertEqual(opener.call_count, 3)
+                self.assertTrue(opener.call_args.args[0].full_url.endswith("&page=3"))
+                self.assertIn("#73 ", out.getvalue())
+                if next_page:
+                    self.assertIn("truncated", err.getvalue())
+                else:
+                    self.assertEqual(err.getvalue(), "")
 
     @patch("firstpr.urlopen")
     def test_timeout_exits_without_falling_back_to_sample(self, opener):
