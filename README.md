@@ -70,19 +70,34 @@ Four issues qualify. Issues #37 and #41 tie at two points, so #37 comes first. I
 
 Run the offline tests with `python -m unittest -v`.
 
-## Search a public repository
+## Milestone 2 demo · Switch between GitHub and the offline sample
 
-Pass the owner and repository name separated by one slash. Omit the GitHub URL and any extra path such as `/issues`.
+Search the public FirstPR repository with an internet connection. Pass the owner and repository name separated by one slash. Omit the GitHub URL and any extra path such as `/issues`.
 
 ```sh
 python -m firstpr --repo Moruri/firstpr-ai --skill python
 ```
 
+Run the same search offline by omitting `--repo`. Both commands use the same ranking rules. The sample returns only #12. Live results depend on current issues and labels.
+
+```sh
+python -m firstpr --skill python
+```
+
+| Repository search outcome | What to do | Exit code |
+| --- | --- | --- |
+| Repository not found | Check the spelling and whether the repository is public. | 1 |
+| GitHub rate limit reached | Wait before trying again. | 1 |
+| No open, unassigned issues found | The search succeeded. Try a different repository. | 0 |
+| Available issues exist but no labels match | Try a different skill. | 0 |
+
+Failures go to standard error. A failed request never substitutes sample issues.
+
 With `--repo`, FirstPR reads up to three pages of GitHub results. It skips pull requests, closed issues and issues with one or more assignees before ranking the remaining issues. Each match includes its GitHub link. FirstPR keeps the description for later use.
 
 If an issue appears on multiple pages, FirstPR keeps the first eligible copy of its number within that repository. If GitHub lists another page after page three, FirstPR prints `Results truncated after 3 pages.` to standard error. The shortlist covers only the pages searched.
 
-Each request uses a 10-second timeout. A timeout exits with code 1 and leaves the shortlist empty. Omit `--repo` to search the offline sample.
+Each request uses a 10-second timeout. A timeout exits with code 1 and leaves the shortlist empty.
 
 To reproduce the repository search offline, run the test below. It uses a [fictional GitHub response](tests/fixtures/github_issues.json) containing five records. Only #73 is an open, unassigned issue, so the CLI shows just that issue and its link.
 

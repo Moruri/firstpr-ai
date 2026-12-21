@@ -6,6 +6,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 MAX_PAGES = 3
@@ -119,6 +120,20 @@ def fetch_issues(repo):
     return list(issues.values())
 
 
+def is_rate_limited(error):
+    """A 403 can also mean access was denied."""
+    if error.code == 429:
+        return True
+    if error.code != 403:
+        return False
+    headers = error.headers or {}
+    return (
+        headers.get("X-RateLimit-Remaining") == "0"
+        or "Retry-After" in headers
+        or b"rate limit" in error.read(4096).lower()
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Find open, unassigned issues in the sample or a public repository."
@@ -140,10 +155,22 @@ def main(argv=None):
     if args.repo:
         try:
             issues = fetch_issues(args.repo)
+        except HTTPError as error:
+            with error:
+                if error.code == 404:
+                    parser.exit(
+                        1, f"Repository {args.repo} not found. Check the name and public access.\n"
+                    )
+                if is_rate_limited(error):
+                    parser.exit(1, "GitHub rate limit reached. Try again later.\n")
+                parser.exit(1, "Could not fetch GitHub issues.\n")
         except OSError as error:
             if isinstance(getattr(error, "reason", error), TimeoutError):
                 parser.exit(1, "GitHub request timed out. Try again later.\n")
             parser.exit(1, "Could not fetch GitHub issues.\n")
+        if not issues:
+            print(f"No open, unassigned issues found in {args.repo}.")
+            return
     else:
         issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
 
