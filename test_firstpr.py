@@ -7,7 +7,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import firstpr
 
@@ -136,6 +136,49 @@ class FirstPRTests(unittest.TestCase):
                     self.assertIn("truncated", err.getvalue())
                 else:
                     self.assertEqual(err.getvalue(), "")
+
+    @patch("firstpr.urlopen")
+    def test_repository_http_errors(self, opener):
+        limited = "GitHub rate limit reached. Try again later.\n"
+        cases = [
+            (404, {}, b"", "Repository demo/app not found. Check the name and public access.\n"),
+            (429, {}, b"", limited),
+            (403, {"X-RateLimit-Remaining": "0"}, b"", limited),
+            (403, {"Retry-After": "60"}, b"", limited),
+            (403, {}, b'{"message":"You have exceeded a secondary rate limit."}', limited),
+            (403, {}, b"Forbidden", "Could not fetch GitHub issues.\n"),
+        ]
+        for code, headers, body, expected in cases:
+            with self.subTest(code=code, headers=headers, body=body):
+                opener.side_effect = HTTPError(
+                    "https://api.github.com/repos/demo/app/issues",
+                    code, "Error", headers, io.BytesIO(body),
+                )
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    with self.assertRaises(SystemExit) as failure:
+                        firstpr.main(["--repo", "demo/app", "--skill", "python"])
+                self.assertEqual(failure.exception.code, 1)
+                self.assertEqual(err.getvalue(), expected)
+                self.assertEqual(out.getvalue(), "")
+
+    @patch("firstpr.urlopen")
+    def test_empty_repository_results_are_successful(self, opener):
+        opener.return_value = github_page([])
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            firstpr.main(["--repo", "demo/app", "--skill", "python"])
+        self.assertEqual(out.getvalue(), "No open, unassigned issues found in demo/app.\n")
+        self.assertEqual(err.getvalue(), "")
+
+    @patch("firstpr.urlopen")
+    def test_available_issues_without_skill_match_suggest_another_skill(self, opener):
+        opener.return_value = github_page()
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            firstpr.main(["--repo", "Demo-Team/first_pr.ai", "--skill", "rust"])
+        self.assertEqual(out.getvalue(), "No matching open, unassigned issues. Try another skill.\n")
+        self.assertEqual(err.getvalue(), "")
 
     @patch("firstpr.urlopen")
     def test_timeout_exits_without_falling_back_to_sample(self, opener):
