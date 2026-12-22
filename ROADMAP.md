@@ -44,7 +44,7 @@ A good result shows up to three issue links, the reason each one fits and a conc
 
 **Demo on Day 15** — Answer “Does reading the issue description help?” with a reproducible comparison.
 
-- [ ] **Day 11 · Build an evaluation set.** Create 20 fictional contributor profiles paired with candidate issues and expected suitable IDs. Include a skill mentioned only in the body and a misleading title. Reserve 10 cases for a final check before tuning anything.
+- [x] **Day 11 · Build an evaluation set.** Create 20 fictional contributor profiles paired with candidate issues and expected suitable IDs. Include a skill mentioned only in the body and a misleading title. Reserve 10 cases for a final check before tuning anything.
 - [ ] **Day 12 · Score the baseline.** For cases with a suitable issue, count how often the first three results contain at least one suitable ID. Report the numerator and denominator. Score empty-result cases separately. Verify both calculations by hand on small examples.
 - [ ] **Day 13 · Search the text.** Compare a profile's skills and interests with titles and descriptions using TF-IDF and cosine similarity. Test a useful match that lacks a language label. Keep the label method available.
 - [ ] **Day 14 · Compare ranking methods.** Try a combined score on the 10 development cases. Test that text relevance cannot bring back closed or assigned issues. Record one case where each method struggles.

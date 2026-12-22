@@ -1,0 +1,32 @@
+{
+  "issues": [
+    {"number": 201, "title": "Check the archive manifest", "body": "Add a Go unit test for duplicate file names in the archive.", "labels": ["go", "testing"], "state": "open", "assigned": false},
+    {"number": 202, "title": "Improve map pins", "body": "Update the SVG icons for train stations to distinguish them from bus stops.", "labels": ["design", "good first issue"], "state": "open", "assigned": false},
+    {"number": 203, "title": "Swift onboarding tutorial", "body": "Translate the existing mobile tutorial into French. No app code changes are needed.", "labels": ["translation"], "state": "open", "assigned": false},
+    {"number": 204, "title": "Restore the last tab", "body": "Persist the selected tab in the Swift mobile app when it closes.", "labels": ["ios"], "state": "open", "assigned": false},
+    {"number": 205, "title": "Check the release tag", "body": "Use Bash to validate version tags in the release script.", "labels": ["bash", "good first issue"], "state": "open", "assigned": false},
+    {"number": 206, "title": "Handle an empty cart", "body": "Add a Playwright browser test for the empty checkout page.", "labels": ["testing", "web"], "state": "open", "assigned": false},
+    {"number": 207, "title": "Compress thumbnails", "body": "Use Pillow in the Python image pipeline to reduce thumbnail size.", "labels": ["python", "images"], "state": "open", "assigned": false},
+    {"number": 208, "title": "Explain calendar shortcuts", "body": "Write Markdown help for keyboard shortcuts in the calendar.", "labels": ["docs"], "state": "open", "assigned": false},
+    {"number": 209, "title": "Test guest checkout", "body": "Use Playwright to verify guest checkout in the browser.", "labels": ["playwright"], "state": "closed", "assigned": false},
+    {"number": 210, "title": "Add event reminders", "body": "Schedule Kotlin notifications for calendar events.", "labels": ["kotlin"], "state": "open", "assigned": true},
+    {"number": 211, "title": "Chart missing values", "body": "Use R to plot missing survey responses by question.", "labels": ["r", "visualization"], "state": "open", "assigned": false},
+    {"number": 212, "title": "Label the response chart", "body": "Use R to label survey response bars with percentages.", "labels": ["r", "visualization"], "state": "open", "assigned": false},
+    {"number": 213, "title": "Rotate uploaded photos", "body": "Correct camera orientation in the Python image pipeline using Pillow.", "labels": ["python", "good first issue"], "state": "open", "assigned": false},
+    {"number": 214, "title": "Log archive size", "body": "Report archive size in the Go command line tool.", "labels": ["go", "cli"], "state": "open", "assigned": false},
+    {"number": 215, "title": "Clean temporary files", "body": "Use Bash to remove stale local test directories.", "labels": ["bash"], "state": "open", "assigned": false},
+    {"number": 216, "title": "Write release notes", "body": "Summarize calendar improvements for the next release in Markdown.", "labels": ["docs", "good first issue"], "state": "open", "assigned": false}
+  ],
+  "cases": [
+    {"id": "H01", "skills": ["swift"], "interests": ["mobile apps", "tab persistence"], "expected_ids": [204], "reason": "Restoring tabs needs Swift code. The tutorial task is translation work."},
+    {"id": "H02", "skills": ["go"], "interests": ["archive", "unit testing"], "expected_ids": [201], "reason": "Only the manifest task calls for a unit test."},
+    {"id": "H03", "skills": ["kotlin"], "interests": ["calendar notifications"], "expected_ids": [], "reason": "The reminder task is assigned."},
+    {"id": "H04", "skills": ["svg"], "interests": ["transit maps", "icons"], "expected_ids": [202], "reason": "The transport icons require SVG edits."},
+    {"id": "H05", "skills": ["bash"], "interests": ["release automation", "version tags"], "expected_ids": [205], "reason": "The release script validates tags."},
+    {"id": "H06", "skills": ["playwright"], "interests": ["checkout", "browser testing"], "expected_ids": [206], "reason": "The empty cart test is open. The guest checkout test is closed."},
+    {"id": "H07", "skills": ["python", "pillow"], "interests": ["image processing"], "expected_ids": [207, 213], "reason": "Compression and orientation both involve the image pipeline."},
+    {"id": "H08", "skills": ["markdown"], "interests": ["calendar", "keyboard shortcuts"], "expected_ids": [208], "reason": "The help page specifically covers keyboard use."},
+    {"id": "H09", "skills": ["r"], "interests": ["survey visualization"], "expected_ids": [211, 212], "reason": "Both tasks improve plots of survey responses."},
+    {"id": "H10", "skills": ["java"], "interests": ["database migrations"], "expected_ids": [], "reason": "There is no Java migration task in this project."}
+  ]
+}
