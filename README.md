@@ -111,6 +111,20 @@ To check pagination offline, run these tests. The first places issue #73 on two 
 python -m unittest -v test_firstpr.FirstPRTests.test_duplicate_across_pages test_firstpr.FirstPRTests.test_three_page_limit_warns_only_if_more_results_exist
 ```
 
+## Milestone 3 · Evaluation data
+
+Each fictional profile considers every issue in its own file. The [development set](evaluation/development.json) has 10 profiles and 16 candidate issues. A separate [held-out set](evaluation/held_out.json) has 10 different profiles and 16 different issues. Use only development cases to tune ranking. Reserve the held-out cases for the final comparison after the settings are fixed.
+
+Use `skills` and `interests` as the contributor input. The `expected_ids` list contains the issue numbers judged suitable for that profile, and `reason` explains the choice. Keep both fields out of ranking inputs. An empty list means no available task fits. These judgments are fictional and may differ from a real contributor's preferences.
+
+For example, D01 asks for pytest experience with CSV imports. Issue #101 mentions pytest only in its description. In D02, #102 has Python in the title but requires a CSS fix. The installation walkthrough in #103 fits the profile.
+
+Check the file structure, split and expected IDs offline without scoring either set.
+
+```sh
+python -m unittest -v test_evaluation_data
+```
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.

@@ -1,0 +1,32 @@
+{
+  "issues": [
+    {"number": 101, "title": "Cover blank rows in the importer", "body": "Write a pytest regression test for a CSV file with a blank row.", "labels": ["testing"], "state": "open", "assigned": false},
+    {"number": 102, "title": "Python installation guide", "body": "The text is complete. Fix the overlapping navigation using CSS grid on small screens.", "labels": ["css", "layout"], "state": "open", "assigned": false},
+    {"number": 103, "title": "Document virtual environments", "body": "Write a Markdown walkthrough for installing Python packages in a virtual environment.", "labels": ["docs", "good first issue"], "state": "open", "assigned": false},
+    {"number": 104, "title": "Keep keyboard focus visible", "body": "Style the search button focus outline with CSS for keyboard accessibility.", "labels": ["css", "accessibility"], "state": "open", "assigned": false},
+    {"number": 105, "title": "Group weekly totals", "body": "Use SQL to aggregate order counts by week in the sales report.", "labels": ["sql", "reporting"], "state": "open", "assigned": false},
+    {"number": 106, "title": "Translate the welcome screen", "body": "Provide Spanish translations for the onboarding strings.", "labels": ["localization", "good first issue"], "state": "open", "assigned": false},
+    {"number": 107, "title": "Announce search results", "body": "Use JavaScript to update the screen reader status after each search.", "labels": ["javascript", "accessibility"], "state": "open", "assigned": false},
+    {"number": 108, "title": "Test CSV delimiters", "body": "Use pytest to test quoted commas in the CSV importer.", "labels": ["pytest", "python"], "state": "open", "assigned": true},
+    {"number": 109, "title": "Cache container layers", "body": "Reorder Docker build steps to cache dependencies.", "labels": ["docker"], "state": "closed", "assigned": false},
+    {"number": 110, "title": "Explain the upload endpoint", "body": "Add a Markdown example of a file upload request to the API reference.", "labels": ["docs", "api"], "state": "open", "assigned": false},
+    {"number": 111, "title": "Validate currency input", "body": "Use JavaScript to reject negative prices in the checkout form.", "labels": ["javascript", "good first issue"], "state": "open", "assigned": false},
+    {"number": 112, "title": "Add a partial index", "body": "Use SQL to improve lookup speed for pending orders.", "labels": ["sql", "performance"], "state": "open", "assigned": false},
+    {"number": 113, "title": "Show multipart errors", "body": "Write a Markdown table of upload error codes in the API reference.", "labels": ["docs"], "state": "open", "assigned": false},
+    {"number": 114, "title": "Fix missing invoice dates", "body": "Update the Python invoice formatter to handle a missing date.", "labels": ["python", "good first issue"], "state": "open", "assigned": false},
+    {"number": 115, "title": "Avoid duplicate imports", "body": "Check CSV row identifiers in the Python importer before saving.", "labels": ["python", "data"], "state": "open", "assigned": false},
+    {"number": 116, "title": "Resize the hero image", "body": "Use CSS to scale the landing page illustration on narrow screens.", "labels": ["css", "good first issue"], "state": "open", "assigned": false}
+  ],
+  "cases": [
+    {"id": "D01", "skills": ["pytest"], "interests": ["CSV", "import tests"], "expected_ids": [101], "reason": "The blank row test needs pytest. The delimiter test already has an assignee."},
+    {"id": "D02", "skills": ["python", "markdown"], "interests": ["installation", "virtual environments"], "expected_ids": [103], "reason": "The walkthrough teaches package installation. The installation guide title on 102 hides a CSS task."},
+    {"id": "D03", "skills": ["css"], "interests": ["keyboard accessibility"], "expected_ids": [104], "reason": "The focus indicator is a keyboard navigation fix."},
+    {"id": "D04", "skills": ["sql"], "interests": ["weekly sales reporting"], "expected_ids": [105], "reason": "The weekly aggregation changes the report rather than query speed."},
+    {"id": "D05", "skills": ["spanish"], "interests": ["localization", "onboarding"], "expected_ids": [106], "reason": "The welcome strings need a Spanish translation."},
+    {"id": "D06", "skills": ["javascript"], "interests": ["screen readers", "search"], "expected_ids": [107], "reason": "The status announcement makes search results accessible."},
+    {"id": "D07", "skills": ["docker"], "interests": ["build caching"], "expected_ids": [], "reason": "The only container build task is closed."},
+    {"id": "D08", "skills": ["docs", "markdown"], "interests": ["API reference", "uploads"], "expected_ids": [110, 113], "reason": "Both the request example and error table document the upload API."},
+    {"id": "D09", "skills": ["python"], "interests": ["invoices", "date formatting"], "expected_ids": [114], "reason": "The invoice formatter handles the missing date."},
+    {"id": "D10", "skills": ["rust"], "interests": ["command line parsers"], "expected_ids": [], "reason": "No candidate involves a Rust command line parser."}
+  ]
+}
