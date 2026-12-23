@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import math
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError
@@ -50,6 +52,59 @@ def ranked_matches(issues, skills):
             seen.add(issue["number"])
             bonus = int(not labels.isdisjoint(BEGINNER_LABELS))
             matches.append(Match(issue, shared, bonus))
+
+    matches.sort(key=lambda match: (-match.score, match.issue["number"]))
+    return matches[:3]
+
+
+@dataclass
+class TextMatch:
+    issue: dict
+    shared: list
+    score: float
+
+
+def term_counts(text):
+    return Counter(re.findall(r"\w+(?:\+\+|#)?", text.casefold()))
+
+
+def unit_vector(counts, idf):
+    """Normalize TF-IDF weights so their dot product gives cosine similarity."""
+    weights = {term: count * idf[term] for term, count in counts.items() if term in idf}
+    length = math.sqrt(sum(weight ** 2 for weight in weights.values()))
+    if not length:
+        return {}
+    return {term: weight / length for term, weight in weights.items()}
+
+
+def text_matches(issues, skills, interests=()):
+    """Rank available issues using only titles, bodies and the supplied profile."""
+    documents = {}
+    frequency = Counter()
+    for issue in issues:
+        number = issue["number"]
+        if not is_available(issue) or number in documents:
+            continue
+        counts = term_counts(issue["title"] + " " + (issue.get("body") or ""))
+        documents[number] = (issue, counts)
+        frequency.update(counts.keys())
+
+    idf = {
+        term: 1 + math.log((1 + len(documents)) / (1 + count))
+        for term, count in frequency.items()
+    }
+    if isinstance(skills, str):
+        skills = [skills]
+    if isinstance(interests, str):
+        interests = [interests]
+    profile = unit_vector(term_counts(" ".join([*skills, *interests])), idf)
+    matches = []
+    for issue, counts in documents.values():
+        shared = [term for term in profile if term in counts]
+        if shared:
+            vector = unit_vector(counts, idf)
+            score = sum(profile[term] * vector[term] for term in shared)
+            matches.append(TextMatch(issue, shared, score))
 
     matches.sort(key=lambda match: (-match.score, match.issue["number"]))
     return matches[:3]
@@ -142,7 +197,15 @@ def main(argv=None):
         "--skill",
         action="append",
         required=True,
-        help="Issue label, case-insensitive. Repeat to match any supplied skill.",
+        help="Skill to match against labels or text. Repeat for multiple skills.",
+    )
+    parser.add_argument(
+        "--method", choices=("labels", "text"), default="labels",
+        help="Match issue labels (default) or search titles and descriptions.",
+    )
+    parser.add_argument(
+        "--interest", action="append", default=[],
+        help="Interest to include with --method text. Repeat for multiple interests.",
     )
     parser.add_argument(
         "--repo",
@@ -151,6 +214,8 @@ def main(argv=None):
         help=f"Search up to {MAX_PAGES} pages of open issues on GitHub.",
     )
     args = parser.parse_args(argv)
+    if args.interest and args.method != "text":
+        parser.error("--interest requires --method text")
 
     if args.repo:
         try:
@@ -174,19 +239,23 @@ def main(argv=None):
     else:
         issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
 
-    matches = ranked_matches(issues, args.skill)
+    if args.method == "text":
+        matches = text_matches(issues, args.skill, args.interest)
+    else:
+        matches = ranked_matches(issues, args.skill)
     if not matches:
         print("No matching open, unassigned issues. Try another skill.")
         return
 
     for match in matches:
         issue = match.issue
-        count = len(match.shared)
-        unit = "skill" if count == 1 else "skills"
-        print(
-            f"#{issue['number']} {issue['title']} [{', '.join(match.shared)}] "
-            f"(score {match.score} = {count} {unit} + {match.beginner_bonus} beginner bonus)"
-        )
+        if args.method == "text":
+            detail = f"cosine {match.score:.3f}"
+        else:
+            count = len(match.shared)
+            unit = "skill" if count == 1 else "skills"
+            detail = f"score {match.score} = {count} {unit} + {match.beginner_bonus} beginner bonus"
+        print(f"#{issue['number']} {issue['title']} [{', '.join(match.shared)}] ({detail})")
         if issue.get("url"):
             print(issue["url"])
 
