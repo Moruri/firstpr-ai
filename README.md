@@ -125,6 +125,26 @@ Check the file structure, split and expected IDs offline without scoring either 
 python -m unittest -v test_evaluation_data
 ```
 
+### Score the label baseline
+
+Run this offline from the repository root. The label matcher uses only each profile's skills. The evaluator compares the returned issue numbers with the expected IDs after ranking.
+
+```sh
+python -m evaluate
+```
+
+```text
+Label baseline on development profiles
+Top-three hits: 5/8
+Correct empty shortlists: 2/2
+```
+
+Of the eight profiles with a suitable issue, D03, D04, D06, D08 and D09 had at least one in the top three. D08 counts once even though both #110 and #113 appeared. D01 returned nothing and counts as a miss because #101 was suitable.
+
+Only D07 and D10 had no suitable issue. Both received empty shortlists. The evaluator leaves the held-out set unscored.
+
+To check the arithmetic by hand, see [the six example profiles](test_evaluate.py). Two of four positive cases succeed, including a third-place hit. A fourth-place match and an empty prediction miss. Of the other two cases, one correctly returns nothing and one returns an unwanted issue.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
