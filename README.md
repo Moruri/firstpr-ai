@@ -145,6 +145,27 @@ Only D07 and D10 had no suitable issue. Both received empty shortlists. The eval
 
 To check the arithmetic by hand, see [the six example profiles](test_evaluate.py). Two of four positive cases succeed, including a third-place hit. A fourth-place match and an empty prediction miss. Of the other two cases, one correctly returns nothing and one returns an unwanted issue.
 
+### Search titles and descriptions
+
+The offline sample has no `csv` label. Try the default label search, then search the issue text with an interest in blank rows.
+
+```sh
+python -m firstpr --skill csv
+python -m firstpr --method text --skill csv --interest "blank row"
+```
+
+The label search returns no matches. Text search finds the words in the title of #12.
+
+```text
+#12 Add a test for a blank CSV row [csv, blank, row] (cosine 0.588)
+```
+
+Use `--method text` with the sample or with `--repo`. Repeat `--skill` and `--interest` to add more terms. The default `--method labels` uses skills alone.
+
+Text search weights words using TF-IDF, giving more weight to words that occur in fewer available issues. It ranks by cosine similarity between the profile and each title plus description. Brackets show shared words. Only issues with a shared word qualify, and lower issue numbers break ties. A score measures word overlap and can miss synonyms.
+
+For a description-only match, run `python -m unittest -v test_text_search`. The D01 test finds #101 first because its description mentions pytest and CSV, even though its only label is `testing`.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
