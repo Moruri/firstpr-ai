@@ -166,6 +166,30 @@ Text search weights words using TF-IDF, giving more weight to words that occur i
 
 For a description-only match, run `python -m unittest -v test_text_search`. The D01 test finds #101 first because its description mentions pytest and CSV, even though its only label is `testing`.
 
+### Compare ranking methods on development profiles
+
+Run the offline comparison to see each shortlist in rank order and the counts below.
+
+```sh
+python -m evaluate --compare
+```
+
+| Method | Suitable issue in top three | Correct empty shortlist |
+| --- | --- | --- |
+| Labels | 5/8 | 2/2 |
+| Text | 8/8 | 2/2 |
+| Combined | 8/8 | 2/2 |
+
+The experiment gives equal weight to text cosine similarity and normalized label points. Divide the label score by the number of distinct nonblank skills plus one for the possible beginner bonus. A missing signal contributes zero. Both methods exclude closed and assigned issues. Combine all matching candidates before taking the top three, breaking ties by lower issue number.
+
+A top-three hit can still include a poor suggestion. Here are three examples from the fictional development set.
+
+- **Labels, D01.** Issue #101 mentions pytest in the description but has only a testing label. Label search returned nothing.
+- **Text, D06.** The contributor wants screen reader support. Text ranked the relevant #107 first, then included translation task #106 because its title mentions a welcome screen.
+- **Combined, D03.** The CSS label and beginner bonus pushed hero image #116 ahead of keyboard focus fix #104. Text alone ranked #104 first.
+
+These ten profiles are for development. The comparison leaves the held-out set unscored and keeps the CLI default unchanged.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.

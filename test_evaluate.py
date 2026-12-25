@@ -1,8 +1,9 @@
 import io
+import json
 import unittest
 from contextlib import redirect_stdout
 
-from evaluate import Score, label_predictions, main, score
+from evaluate import DEVELOPMENT, Score, combined_ids, compare, label_predictions, main, score
 
 
 class BaselineTests(unittest.TestCase):
@@ -47,3 +48,49 @@ class BaselineTests(unittest.TestCase):
             "Top-three hits: 5/8\n"
             "Correct empty shortlists: 2/2\n",
         )
+
+
+def candidate(number, title, labels, state="open", assigned=False):
+    return {
+        "number": number, "title": title, "labels": labels,
+        "state": state, "assigned": assigned,
+    }
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_exact_text_cannot_restore_unavailable_issues(self):
+        issues = [
+            candidate(1, "Python CSV", ["python", "good first issue"], state="closed"),
+            candidate(2, "Python CSV", [], assigned=True),
+            candidate(3, "CSV guide", []),
+        ]
+        self.assertEqual(combined_ids(issues, ["python"], ["CSV"]), [3])
+        self.assertEqual(combined_ids(issues[:2], ["python"], ["CSV"]), [])
+
+    def test_combine_before_cutoff_and_break_ties_by_number(self):
+        # Issue 8 ranks fourth on both signals but is the only one matching both.
+        issues = [candidate(n, "Guide", ["python"]) for n in (3, 2, 1)]
+        issues += [candidate(n, "Python", []) for n in (6, 5, 4)]
+        issues.append(candidate(8, "Python", ["python"]))
+        self.assertEqual(combined_ids(issues, ["python"], []), [8, 4, 5])
+
+    def test_label_normalization_ignores_repeats_and_blanks(self):
+        issues = [
+            candidate(1, "Guide", ["python", "good first issue"]),
+            candidate(2, "Python", []),
+        ]
+        self.assertEqual(combined_ids(issues, [" Python ", "python", " "], []), [1, 2])
+        self.assertEqual(combined_ids(issues, ["python", "sql"], []), [2, 1])
+
+    def test_development_comparison(self):
+        data = json.loads(DEVELOPMENT.read_text(encoding="utf-8"))
+        results = compare(data)
+        self.assertEqual(score(results["labels"]), Score(5, 8, 2, 2))
+        for method in ("text", "combined"):
+            self.assertEqual(score(results[method]), Score(8, 8, 2, 2))
+        for predictions in results.values():
+            self.assertEqual(len(predictions), 10)
+            for case, (expected, ids) in zip(data["cases"], predictions):
+                self.assertEqual(expected, case["expected_ids"])
+                self.assertLessEqual(len(ids), 3)
+                self.assertEqual(len(ids), len(set(ids)))
