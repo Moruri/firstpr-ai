@@ -31,8 +31,8 @@ def is_available(issue):
     return issue["state"] == "open" and not issue["assigned"]
 
 
-def ranked_matches(issues, skills):
-    """Keep the scoring details for the top three available issues."""
+def ranked_matches(issues, skills, *, limit=3):
+    """Rank available issues. Use limit=None to keep every match for evaluation."""
     if isinstance(skills, str):
         skills = [skills]
     requested = dict.fromkeys(skill.strip().casefold() for skill in skills)
@@ -54,7 +54,7 @@ def ranked_matches(issues, skills):
             matches.append(Match(issue, shared, bonus))
 
     matches.sort(key=lambda match: (-match.score, match.issue["number"]))
-    return matches[:3]
+    return matches[:limit]
 
 
 @dataclass
@@ -77,7 +77,7 @@ def unit_vector(counts, idf):
     return {term: weight / length for term, weight in weights.items()}
 
 
-def text_matches(issues, skills, interests=()):
+def text_matches(issues, skills, interests=(), *, limit=3):
     """Rank available issues using only titles, bodies and the supplied profile."""
     documents = {}
     frequency = Counter()
@@ -107,7 +107,7 @@ def text_matches(issues, skills, interests=()):
             matches.append(TextMatch(issue, shared, score))
 
     matches.sort(key=lambda match: (-match.score, match.issue["number"]))
-    return matches[:3]
+    return matches[:limit]
 
 
 def issue_matches(issues, skills):

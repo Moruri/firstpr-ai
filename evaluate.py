@@ -1,10 +1,11 @@
-"""Score the existing label matcher on the offline development set."""
+"""Compare issue ranking methods on the offline development set."""
 
+import argparse
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from firstpr import matching_issues
+from firstpr import matching_issues, ranked_matches, text_matches
 
 DEVELOPMENT = Path(__file__).resolve().parent / "evaluation" / "development.json"
 
@@ -38,8 +39,54 @@ def label_predictions(data):
         yield case["expected_ids"], [issue["number"] for issue in matches]
 
 
-def main():
+def combined_ids(issues, skills, interests):
+    """Average normalized label points and cosine before taking the top three."""
+    max_points = len({s.strip().casefold() for s in skills if s.strip()}) + 1
+    labels = {
+        match.issue["number"]: match.score / max_points
+        for match in ranked_matches(issues, skills, limit=None)
+    }
+    text = {
+        match.issue["number"]: match.score
+        for match in text_matches(issues, skills, interests, limit=None)
+    }
+    scores = {
+        number: (labels.get(number, 0) + text.get(number, 0)) / 2
+        for number in labels.keys() | text.keys()
+    }
+    return sorted(scores, key=lambda number: (-scores[number], number))[:3]
+
+
+def compare(data):
+    """Return the three methods' shortlists on the same profiles."""
+    results = {"labels": list(label_predictions(data)), "text": [], "combined": []}
+    for case in data["cases"]:
+        args = data["issues"], case["skills"], case["interests"]
+        text_ids = [match.issue["number"] for match in text_matches(*args)]
+        results["text"].append((case["expected_ids"], text_ids))
+        results["combined"].append((case["expected_ids"], combined_ids(*args)))
+    return results
+
+
+def print_comparison(data):
+    results = compare(data)
+    print("Development shortlists in rank order")
+    print(f"{'Case':6} {'Expected':17} {'Labels':17} {'Text':17} Combined")
+    for index, case in enumerate(data["cases"]):
+        rows = [case["expected_ids"]] + [values[index][1] for values in results.values()]
+        columns = " ".join(f"{str(ids):17}" for ids in rows)
+        print(f"{case['id']:6} {columns.rstrip()}")
+    for method, predictions in results.items():
+        result = score(predictions)
+        print(f"{method}: {result.hits}/{result.suitable_cases} top-three hits, "
+              f"{result.correct_empty}/{result.empty_cases} correct empty shortlists")
+
+
+def main(compare_methods=False):
     data = json.loads(DEVELOPMENT.read_text(encoding="utf-8"))
+    if compare_methods:
+        print_comparison(data)
+        return
     result = score(label_predictions(data))
     print("Label baseline on development profiles")
     print(f"Top-three hits: {result.hits}/{result.suitable_cases}")
@@ -47,4 +94,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--compare", action="store_true", help="Compare labels, text and combined scores."
+    )
+    main(parser.parse_args().compare)
