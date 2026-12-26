@@ -1,6 +1,7 @@
-"""Match a contributor's skills against sample or public GitHub issues."""
+"""Find issues and load project guides from the sample or a public repository."""
 
 import argparse
+import base64
 import json
 import math
 import re
@@ -149,15 +150,61 @@ def local_issue(record):
     }
 
 
+def github_get(repo, endpoint):
+    """Open a GitHub REST response for the caller to read and close."""
+    request = Request(
+        f"https://api.github.com/repos/{repo}/{endpoint}",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "FirstPR"},
+    )
+    return urlopen(request, timeout=10)
+
+
+@dataclass(frozen=True)
+class Guide:
+    name: str
+    source: str
+    text: str
+
+
+def fetch_guide(repo, endpoint):
+    """Read the file returned by GitHub without following links in its contents."""
+    with github_get(repo, endpoint) as response:
+        record = json.load(response)
+    if not isinstance(record, dict) or record.get("encoding") != "base64":
+        raise ValueError("Expected a GitHub file with inline content")
+    if not all(isinstance(record.get(key), str) for key in ("name", "html_url", "content")):
+        raise ValueError("Invalid GitHub file metadata")
+    if not record["name"].isprintable():
+        raise ValueError("Invalid guide name")
+    data = base64.b64decode("".join(record["content"].split()), validate=True)
+    return Guide(record["name"], record["html_url"], data.decode("utf-8"))
+
+
+def load_guides(repo=None):
+    """Read the project README and an optional root contribution guide."""
+    if repo is None:
+        folder = SAMPLE.parent / "guides"
+        return [
+            Guide(name, f"examples/guides/{name}", (folder / name).read_text(encoding="utf-8"))
+            for name in ("README.md", "CONTRIBUTING.md")
+        ]
+
+    readme = fetch_guide(repo, "readme")
+    try:
+        contributing = fetch_guide(repo, "contents/CONTRIBUTING.md")
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        error.close()
+        return [readme]
+    return [readme, contributing]
+
+
 def fetch_issues(repo):
     """Keep the first available copy of each issue number in this repository."""
     issues = {}
     for page in range(1, MAX_PAGES + 1):
-        request = Request(
-            f"https://api.github.com/repos/{repo}/issues?state=open&page={page}",
-            headers={"Accept": "application/vnd.github+json", "User-Agent": "FirstPR"},
-        )
-        with urlopen(request, timeout=10) as response:
+        with github_get(repo, f"issues?state=open&page={page}") as response:
             records = json.load(response)
             links = response.headers.get("Link", "")
 
@@ -173,6 +220,14 @@ def fetch_issues(repo):
     else:
         print(f"Results truncated after {MAX_PAGES} pages.", file=sys.stderr)
     return list(issues.values())
+
+
+def show_guides(repo):
+    guides = load_guides(repo)
+    for guide in guides:
+        print(f"{guide.name} ({len(guide.text)} characters)")
+    if len(guides) == 1:
+        print("No CONTRIBUTING.md found at the repository root.")
 
 
 def is_rate_limited(error):
@@ -191,16 +246,19 @@ def is_rate_limited(error):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Find open, unassigned issues in the sample or a public repository."
+        description="Find available issues or load guides from the sample or a public repository."
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--guides", action="store_true", help="List loaded project guides and their sizes."
+    )
+    mode.add_argument(
         "--skill",
         action="append",
-        required=True,
         help="Skill to match against labels or text. Repeat for multiple skills.",
     )
     parser.add_argument(
-        "--method", choices=("labels", "text"), default="labels",
+        "--method", choices=("labels", "text"),
         help="Match issue labels (default) or search titles and descriptions.",
     )
     parser.add_argument(
@@ -211,28 +269,39 @@ def main(argv=None):
         "--repo",
         type=parse_repo,
         metavar="owner/name",
-        help=f"Search up to {MAX_PAGES} pages of open issues on GitHub.",
+        help=f"Load public guides or search up to {MAX_PAGES} pages of open issues on GitHub.",
     )
     args = parser.parse_args(argv)
+    if args.guides and (args.method or args.interest):
+        parser.error("--method and --interest apply only to issue searches")
     if args.interest and args.method != "text":
         parser.error("--interest requires --method text")
 
-    if args.repo:
+    if args.guides or args.repo:
+        resource = "guides" if args.guides else "issues"
         try:
+            if args.guides:
+                return show_guides(args.repo)
             issues = fetch_issues(args.repo)
         except HTTPError as error:
             with error:
+                if error.code == 404 and args.guides:
+                    parser.exit(1, f"Could not find a public README for {args.repo}.\n")
                 if error.code == 404:
                     parser.exit(
                         1, f"Repository {args.repo} not found. Check the name and public access.\n"
                     )
                 if is_rate_limited(error):
                     parser.exit(1, "GitHub rate limit reached. Try again later.\n")
-                parser.exit(1, "Could not fetch GitHub issues.\n")
+                parser.exit(1, f"Could not fetch GitHub {resource}.\n")
+        except ValueError:
+            parser.exit(1, f"Could not read project {resource}.\n")
         except OSError as error:
+            if not args.repo:
+                parser.exit(1, "Could not read sample guides.\n")
             if isinstance(getattr(error, "reason", error), TimeoutError):
                 parser.exit(1, "GitHub request timed out. Try again later.\n")
-            parser.exit(1, "Could not fetch GitHub issues.\n")
+            parser.exit(1, f"Could not fetch GitHub {resource}.\n")
         if not issues:
             print(f"No open, unassigned issues found in {args.repo}.")
             return
