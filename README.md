@@ -141,7 +141,7 @@ Correct empty shortlists: 2/2
 
 Of the eight profiles with a suitable issue, D03, D04, D06, D08 and D09 had at least one in the top three. D08 counts once even though both #110 and #113 appeared. D01 returned nothing and counts as a miss because #101 was suitable.
 
-Only D07 and D10 had no suitable issue. Both received empty shortlists. The evaluator leaves the held-out set unscored.
+Only D07 and D10 had no suitable issue. Both received empty shortlists. This baseline command reads only the development set.
 
 To check the arithmetic by hand, see [the six example profiles](test_evaluate.py). Two of four positive cases succeed, including a third-place hit. A fourth-place match and an empty prediction miss. Of the other two cases, one correctly returns nothing and one returns an unwanted issue.
 
@@ -188,7 +188,31 @@ A top-three hit can still include a poor suggestion. Here are three examples fro
 - **Text, D06.** The contributor wants screen reader support. Text ranked the relevant #107 first, then included translation task #106 because its title mentions a welcome screen.
 - **Combined, D03.** The CSS label and beginner bonus pushed hero image #116 ahead of keyboard focus fix #104. Text alone ranked #104 first.
 
-These ten profiles are for development. The comparison leaves the held-out set unscored and keeps the CLI default unchanged.
+The `--compare` command uses only the ten development profiles.
+
+## Milestone 3 demo · Does reading the issue description help?
+
+Run the three methods offline on the [10 held-out profiles and 16 candidate issues](evaluation/held_out.json).
+
+```sh
+python -m evaluate --held-out
+```
+
+The report lists the expected IDs and each ranked shortlist before the totals. We kept the [Day 14 settings](https://github.com/Moruri/firstpr-ai/commit/647714434917315c049846df57b6497b3362febb) fixed, including the top-three cutoff, eligibility rules, TF-IDF weights calculated from available issues and equal weighting of normalized labels and text in the combined score.
+
+| Method | Suitable issue in top three | Correct empty shortlist |
+| --- | --- | --- |
+| Labels | 4/8 | 2/2 |
+| Text | 8/8 | 1/2 |
+| Combined | 8/8 | 1/2 |
+
+**Descriptions helped in H06.** The open checkout test #206 mentions Playwright only in its description. Its labels are `testing` and `web`. The Playwright-labeled issue #209 is closed. Labels returned nothing, while text and combined ranking both found #206.
+
+**A shared word misled both text-based methods in H03.** The contributor wanted Kotlin calendar notifications. The reminder task #210 was already assigned. The word “calendar” brought back keyboard help #208 and release notes #216. Neither task involved Kotlin. Labels correctly returned nothing.
+
+**Default decision.** Keep `--method labels` as the default for contributors who want an explicit skill match. Use `--method text` to discover tasks with missing skill labels. The combined score tied text on both counts and remains an evaluation experiment.
+
+Only eight fictional profiles had a suitable issue and only two had none. One error changes the empty-result rate by 50 percentage points. A hit can include unrelated suggestions, and these counts cannot predict real contributor outcomes. Text also uses titles and interests, so the comparison does not isolate the effect of descriptions alone.
 
 ## Build plan
 

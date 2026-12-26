@@ -1,9 +1,13 @@
 import io
 import json
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stdout
 
-from evaluate import DEVELOPMENT, Score, combined_ids, compare, label_predictions, main, score
+from evaluate import (
+    DEVELOPMENT, HELD_OUT, Score, combined_ids, compare, label_predictions, main, score,
+)
 
 
 class BaselineTests(unittest.TestCase):
@@ -94,3 +98,40 @@ class ComparisonTests(unittest.TestCase):
                 self.assertEqual(expected, case["expected_ids"])
                 self.assertLessEqual(len(ids), 3)
                 self.assertEqual(len(ids), len(set(ids)))
+
+
+class HeldOutTests(unittest.TestCase):
+    def test_held_out_command_reports_only_reserved_cases(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "evaluate", "--held-out"],
+            cwd=HELD_OUT.parent.parent, capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(result.stderr, "")
+        lines = result.stdout.splitlines()
+        self.assertEqual(lines[0], "Held-out shortlists in rank order")
+        self.assertEqual(
+            [row.split()[0] for row in lines[2:-3]],
+            [f"H{i:02d}" for i in range(1, 11)],
+        )
+        self.assertEqual(lines[-3:], [
+            "labels: 4/8 top-three hits, 2/2 correct empty shortlists",
+            "text: 8/8 top-three hits, 1/2 correct empty shortlists",
+            "combined: 8/8 top-three hits, 1/2 correct empty shortlists",
+        ])
+
+    def test_calendar_false_positive_and_description_match(self):
+        data = json.loads(HELD_OUT.read_text(encoding="utf-8"))
+        results = compare(data)
+        by_case = {case["id"]: i for i, case in enumerate(data["cases"])}
+        self.assertEqual(results["labels"][by_case["H03"]], ([], []))
+        self.assertEqual(results["labels"][by_case["H06"]], ([206], []))
+        for method in ("text", "combined"):
+            self.assertEqual(results[method][by_case["H03"]], ([], [208, 216]))
+            self.assertEqual(results[method][by_case["H06"]], ([206], [206]))
+
+    def test_compare_still_defaults_to_development(self):
+        with redirect_stdout(io.StringIO()) as output:
+            main(compare_methods=True)
+        self.assertIn("Development shortlists", output.getvalue())
+        self.assertIn("D01", output.getvalue())
+        self.assertNotIn("H01", output.getvalue())
