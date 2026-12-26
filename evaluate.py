@@ -1,4 +1,4 @@
-"""Compare issue ranking methods on the offline development set."""
+"""Compare issue ranking methods on offline contributor profiles."""
 
 import argparse
 import json
@@ -7,7 +7,9 @@ from pathlib import Path
 
 from firstpr import matching_issues, ranked_matches, text_matches
 
-DEVELOPMENT = Path(__file__).resolve().parent / "evaluation" / "development.json"
+DATA = Path(__file__).resolve().parent / "evaluation"
+DEVELOPMENT = DATA / "development.json"
+HELD_OUT = DATA / "held_out.json"
 
 
 @dataclass
@@ -68,9 +70,9 @@ def compare(data):
     return results
 
 
-def print_comparison(data):
+def print_comparison(data, split="Development"):
     results = compare(data)
-    print("Development shortlists in rank order")
+    print(f"{split} shortlists in rank order")
     print(f"{'Case':6} {'Expected':17} {'Labels':17} {'Text':17} Combined")
     for index, case in enumerate(data["cases"]):
         rows = [case["expected_ids"]] + [values[index][1] for values in results.values()]
@@ -82,10 +84,11 @@ def print_comparison(data):
               f"{result.correct_empty}/{result.empty_cases} correct empty shortlists")
 
 
-def main(compare_methods=False):
-    data = json.loads(DEVELOPMENT.read_text(encoding="utf-8"))
-    if compare_methods:
-        print_comparison(data)
+def main(compare_methods=False, *, held_out=False):
+    path = HELD_OUT if held_out else DEVELOPMENT
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if compare_methods or held_out:
+        print_comparison(data, "Held-out" if held_out else "Development")
         return
     result = score(label_predictions(data))
     print("Label baseline on development profiles")
@@ -98,4 +101,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--compare", action="store_true", help="Compare labels, text and combined scores."
     )
-    main(parser.parse_args().compare)
+    parser.add_argument(
+        "--held-out", action="store_true",
+        help="Compare all three methods on the reserved profiles using the same settings.",
+    )
+    args = parser.parse_args()
+    main(args.compare, held_out=args.held_out)
