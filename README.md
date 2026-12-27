@@ -214,6 +214,22 @@ The report lists the expected IDs and each ranked shortlist before the totals. W
 
 Only eight fictional profiles had a suitable issue and only two had none. One error changes the empty-result rate by 50 percentage points. A hit can include unrelated suggestions, and these counts cannot predict real contributor outcomes. Text also uses titles and interests, so the comparison does not isolate the effect of descriptions alone.
 
+## Milestone 4 · Load project guides
+
+Run this offline to load the fictional RowScope [README](examples/guides/README.md) and [contribution guide](examples/guides/CONTRIBUTING.md) that accompany the sample issues.
+
+```sh
+python -m firstpr --guides
+```
+
+FirstPR lists each file and its character count. It treats the contents as text and never runs commands from a guide. Use `--guides` on its own or with `--repo`. Issue searches make no extra requests for guides.
+
+```sh
+python -m firstpr --guides --repo Moruri/firstpr-ai
+```
+
+For a public project, FirstPR reads GitHub's README and looks for `CONTRIBUTING.md` at the repository root on the default branch. If that file is missing, you still get the README and a notice. A missing README, rate limit or unreadable file produces an error. Both files must be UTF-8 text included in GitHub's file responses.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
