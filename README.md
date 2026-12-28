@@ -230,6 +230,24 @@ python -m firstpr --guides --repo Moruri/firstpr-ai
 
 For a public project, FirstPR reads GitHub's README and looks for `CONTRIBUTING.md` at the repository root on the default branch. If that file is missing, you still get the README and a notice. A missing README, rate limit or unreadable file produces an error. Both files must be UTF-8 text included in GitHub's file responses.
 
+### Trace a section to its guide
+
+Run this offline from the repository root to list the six sample sections in file order.
+
+```sh
+python - <<'PY'
+from firstpr import load_guides, split_sections
+
+for guide in load_guides():
+    for section in split_sections(guide):
+        print(section.source, section.line, section.heading)
+PY
+```
+
+For example, `examples/guides/CONTRIBUTING.md 3 Testing the CSV reader` points to [line 3 of the contribution guide](examples/guides/CONTRIBUTING.md#L3). Each section keeps the original file path or GitHub URL, its one-based starting line, heading and body text. Repeated headings stay separate. Introductory text and files without headings use an empty heading.
+
+The splitter recognizes one to six leading hashes and single-line titles underlined with `=` or `-`. It skips headings inside fenced code blocks and leaves inline Markdown in the heading text.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.

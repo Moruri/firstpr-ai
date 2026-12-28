@@ -166,6 +166,70 @@ class Guide:
     text: str
 
 
+@dataclass(frozen=True)
+class GuideSection:
+    source: str
+    line: int
+    heading: str
+    text: str
+
+
+def _headings(lines):
+    """Yield the index, heading text and number of heading lines outside code fences."""
+    fence = None
+    underline = None
+    for index, raw in enumerate(lines):
+        if index == underline:
+            continue
+        line = raw.rstrip("\r\n")
+        if fence:
+            closing = line.rstrip().lstrip(" ")
+            if (
+                not line.startswith("    ")
+                and closing.startswith(fence)
+                and not closing.strip(fence[0])
+            ):
+                fence = None
+            continue
+
+        opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if opening:
+            # Closing fences need the same character and at least the opening length.
+            fence = opening[1]
+            continue
+
+        hashes = re.match(r" {0,3}#{1,6}(?=[ \t]|$)", line)
+        if hashes:
+            title = line[hashes.end():].rstrip()
+            trimmed = title.rstrip("#")
+            if trimmed.endswith((" ", "\t")):
+                title = trimmed
+            yield index, title.strip(), 1
+        elif (
+            line.strip() and not line.startswith(("    ", "\t"))
+            and index + 1 < len(lines)
+            and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[index + 1].rstrip("\r\n"))
+        ):
+            underline = index + 1
+            yield index, line.strip(), 2
+
+
+def split_sections(guide):
+    """Keep sections in file order, with one-based source lines and verbatim bodies."""
+    lines = guide.text.splitlines(keepends=True)
+    headings = list(_headings(lines))
+    first = headings[0][0] if headings else len(lines)
+    if any(line.strip() for line in lines[:first]):
+        headings.insert(0, (0, "", 0))
+
+    sections = []
+    for position, (start, heading, width) in enumerate(headings):
+        end = headings[position + 1][0] if position + 1 < len(headings) else len(lines)
+        body = "".join(lines[start + width:end])
+        sections.append(GuideSection(guide.source, start + 1, heading, body))
+    return sections
+
+
 def fetch_guide(repo, endpoint):
     """Read the file returned by GitHub without following links in its contents."""
     with github_get(repo, endpoint) as response:

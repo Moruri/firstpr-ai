@@ -6,7 +6,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from firstpr import load_guides, main
+from firstpr import Guide, GuideSection, load_guides, main, split_sections
 
 
 REPO = "demo/rows"
@@ -97,3 +97,59 @@ class GuideTests(unittest.TestCase):
                     main(["--guides", "--repo", REPO, *flags])
                 self.assertEqual(exit_status.exception.code, 2)
         opener.assert_not_called()
+
+
+class SectionTests(unittest.TestCase):
+    def test_repeated_headings_keep_distinct_locations_and_bodies(self):
+        source = LINK + "README.md"
+        guide = Guide("README.md", source, "## Tests\nUnit\n## Tests\nIntegration")
+        self.assertEqual(split_sections(guide), [
+            GuideSection(source, 1, "Tests", "Unit\n"),
+            GuideSection(source, 3, "Tests", "Integration"),
+        ])
+
+    def test_no_heading_preserves_whole_file(self):
+        text = "See #12.\r\n\r\n#12 is open.\r\n    # indented code"
+        guide = Guide("README.md", "docs/README.md", text)
+        self.assertEqual(split_sections(guide), [GuideSection(guide.source, 1, "", text)])
+
+    def test_blank_file_has_no_sections(self):
+        self.assertEqual(split_sections(Guide("README.md", "README.md", "  \n")), [])
+
+    def test_preamble_and_adjacent_headings(self):
+        text = "Intro\n\n# Résumé\n### C# ##\nDetails\n"
+        guide = Guide("README.md", "README.md", text)
+        self.assertEqual(split_sections(guide), [
+            GuideSection(guide.source, 1, "", "Intro\n\n"),
+            GuideSection(guide.source, 3, "Résumé", ""),
+            GuideSection(guide.source, 4, "C#", "Details\n"),
+        ])
+
+    def test_underlined_titles_keep_original_line_numbers(self):
+        text = "Setup\n=====\nInstall\n\nTesting\n-------\nRun tests"
+        guide = Guide("README.md", "README.md", text)
+        self.assertEqual(split_sections(guide), [
+            GuideSection(guide.source, 1, "Setup", "Install\n\n"),
+            GuideSection(guide.source, 5, "Testing", "Run tests"),
+        ])
+
+    def test_fenced_headings_stay_in_the_example(self):
+        for marker in ("`", "~"):
+            with self.subTest(marker=marker):
+                example = f"{marker * 4}sh\n# comment\n{marker * 3}\n## example\n{marker * 5}\n"
+                guide = Guide("README.md", "README.md", "# Setup\n" + example + "# Tests")
+                self.assertEqual(split_sections(guide), [
+                    GuideSection(guide.source, 1, "Setup", example),
+                    GuideSection(guide.source, 7, "Tests", ""),
+                ])
+
+    def test_sample_sections_point_back_to_their_own_files(self):
+        readme, contributing = load_guides()
+        install = split_sections(readme)[1]
+        testing = split_sections(contributing)[1]
+        self.assertEqual((install.source, install.line, install.heading),
+                         ("examples/guides/README.md", 5, "Installation"))
+        self.assertEqual((testing.source, testing.line, testing.heading),
+                         ("examples/guides/CONTRIBUTING.md", 3, "Testing the CSV reader"))
+        self.assertIn("tests/test_reader.py", testing.text)
+        self.assertNotIn("Documentation", testing.text)

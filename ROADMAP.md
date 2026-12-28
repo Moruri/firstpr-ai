@@ -55,7 +55,7 @@ A good result shows up to three issue links, the reason each one fits and a conc
 **Demo on Day 20** — A contributor can trace a suggested first step back to a real section of the project's guide.
 
 - [x] **Day 16 · Load project guides.** Read a sample README and contribution guide. Support public copies from the selected project through the existing data layer. Test a project with no contribution guide.
-- [ ] **Day 17 · Keep references.** Split Markdown into sections while retaining source links and heading text. Test repeated headings and a file with no headings.
+- [x] **Day 17 · Keep references.** Split Markdown into sections while retaining source links and heading text. Test repeated headings and a file with no headings.
 - [ ] **Day 18 · Find useful instructions.** Retrieve the section most relevant to the selected issue and a task such as testing or documentation. Verify a test issue finds the testing section in a fixture.
 - [ ] **Day 19 · Draft a starting plan.** Build a short template from the issue and a relevant guide excerpt. Include source links. If the guide has no matching step, say so and suggest a question for the maintainer. Test both paths.
 - [ ] **Day 20 · Check the evidence.** Test a guide with no setup command, an irrelevant guide and a guide containing unrelated instructions. Confirm the app quotes only relevant source text and never invents or runs a command.
