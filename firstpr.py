@@ -230,6 +230,44 @@ def split_sections(guide):
     return sections
 
 
+_GUIDE_ALIASES = {
+    "test": "testing", "tests": "testing", "pytest": "testing",
+    "doc": "documentation", "docs": "documentation", "document": "documentation",
+}
+_COMMON_WORDS = set("a an and as at by for from in of on or the to with".split())
+
+
+def _guide_terms(text):
+    return {
+        _GUIDE_ALIASES.get(word, word)
+        for word in term_counts(text)
+        if word not in _COMMON_WORDS
+    }
+
+
+def retrieve_section(issue, task, sections):
+    """Return the best nonempty section for this task, or None without a match."""
+    task_terms = _guide_terms(task)
+    if not task_terms:
+        return None
+    topic = _guide_terms(issue["title"] + " " + (issue.get("body") or "")) - task_terms
+    best = None
+    best_score = None
+    for section in sections:
+        if not section.text.strip():
+            continue
+        heading = _guide_terms(section.heading)
+        terms = heading | _guide_terms(section.text)
+        if not task_terms <= terms:
+            continue
+
+        # Prefer issue-specific guidance, then a dedicated task heading.
+        score = (len(topic & terms), task_terms <= heading, len(topic & heading))
+        if best_score is None or score > best_score:
+            best, best_score = section, score
+    return best
+
+
 def fetch_guide(repo, endpoint):
     """Read the file returned by GitHub without following links in its contents."""
     with github_get(repo, endpoint) as response:
