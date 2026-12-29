@@ -248,6 +248,35 @@ For example, `examples/guides/CONTRIBUTING.md 3 Testing the CSV reader` points t
 
 The splitter recognizes one to six leading hashes and single-line titles underlined with `=` or `-`. It skips headings inside fenced code blocks and leaves inline Markdown in the heading text.
 
+### Find a guide section for a task
+
+Use the selected issue and a task to search the loaded sections. This offline example looks up a test for a blank CSV row and a correction to the installation guide.
+
+```sh
+python - <<'PY'
+import json
+from firstpr import SAMPLE, load_guides, retrieve_section, split_sections
+
+issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+sections = [s for guide in load_guides() for s in split_sections(guide)]
+for number, task in [(12, "testing"), (18, "documentation")]:
+    issue = next(item for item in issues if item["number"] == number)
+    section = retrieve_section(issue, task, sections)
+    print(number, section.source, section.line, section.heading)
+PY
+```
+
+```text
+12 examples/guides/CONTRIBUTING.md 3 Testing the CSV reader
+18 examples/guides/CONTRIBUTING.md 7 Documentation
+```
+
+For #18, the README describes installation. The contribution guide explains how to **document** installation changes. The task helps FirstPR choose the latter.
+
+`retrieve_section` skips empty bodies and requires all task terms in the heading or body. It ignores case and common connecting words, and groups terms such as `tests` and `pytest` with `testing`, and `docs` with `documentation`. If no section qualifies, it returns `None`.
+
+Among qualifying sections, the most distinct words shared with the issue title and description win, excluding the task terms. Ties favor the task in the heading, then more shared issue words in the heading, then the first section in input order. A generic task section can still win when no issue-specific words match.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.

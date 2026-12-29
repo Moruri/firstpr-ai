@@ -6,7 +6,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from firstpr import Guide, GuideSection, load_guides, main, split_sections
+from firstpr import (
+    SAMPLE, Guide, GuideSection, load_guides, main, retrieve_section, split_sections,
+)
 
 
 REPO = "demo/rows"
@@ -153,3 +155,63 @@ class SectionTests(unittest.TestCase):
                          ("examples/guides/CONTRIBUTING.md", 3, "Testing the CSV reader"))
         self.assertIn("tests/test_reader.py", testing.text)
         self.assertNotIn("Documentation", testing.text)
+
+
+class RetrievalTests(unittest.TestCase):
+    def test_sample_issues_find_their_contribution_sections(self):
+        issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+        sections = [s for guide in load_guides() for s in split_sections(guide)]
+        cases = [
+            (12, "testing", 3, "Testing the CSV reader"),
+            (18, "documentation", 7, "Documentation"),
+        ]
+        for number, task, line, heading in cases:
+            with self.subTest(number=number):
+                issue = next(item for item in issues if item["number"] == number)
+                result = retrieve_section(issue, task, sections)
+                self.assertEqual(result.source, "examples/guides/CONTRIBUTING.md")
+                self.assertEqual((result.line, result.heading), (line, heading))
+                self.assertTrue(result.text.strip())
+
+    def test_task_changes_the_result_for_the_same_issue(self):
+        issue = {"title": "CSV imports"}
+        docs = GuideSection("guide.md", 1, "Documentation", "Describe CSV imports.")
+        tests = GuideSection("guide.md", 4, "Tests", "Check CSV imports.")
+        self.assertIs(retrieve_section(issue, "TESTING", [docs, tests]), tests)
+        self.assertIs(retrieve_section(issue, "docs", [tests, docs]), docs)
+
+    def test_issue_body_disambiguates_repeated_headings(self):
+        issue = {"title": "Add tests", "body": "Handle a blank CSV row"}
+        other = GuideSection("guide.md", 1, "Testing", "Check CSV CSV CSV exports.")
+        target = GuideSection("guide.md", 4, "Testing", "Check a blank CSV row.")
+        self.assertIs(retrieve_section(issue, "test", [other, target]), target)
+
+    def test_task_in_body_and_stable_ties(self):
+        issue = {"title": "Search", "body": None}
+        first = GuideSection("a.md", 1, "", "Run the search tests.")
+        second = GuideSection("b.md", 1, "", "Run the search tests.")
+        self.assertIs(retrieve_section(issue, "testing", [first, second]), first)
+
+    def test_no_task_evidence_or_empty_body_returns_none(self):
+        issue = {"title": "Add a test for a blank CSV row"}
+        sections = [
+            GuideSection("guide.md", 1, "Testing", "  "),
+            GuideSection("guide.md", 3, "CSV", "Preview a blank CSV row."),
+            GuideSection("guide.md", 5, "Contest", "Add a CSV row."),
+        ]
+        self.assertIsNone(retrieve_section(issue, "testing", sections))
+        self.assertIsNone(retrieve_section(issue, "testing", []))
+        self.assertIsNone(retrieve_section(issue, "  ", sections))
+
+    def test_task_heading_breaks_equal_issue_overlap(self):
+        issue = {"title": "CSV"}
+        mention = GuideSection("a.md", 1, "Setup", "Install CSV tests.")
+        focused = GuideSection("b.md", 1, "Testing", "Check CSV.")
+        self.assertIs(retrieve_section(issue, "testing", [mention, focused]), focused)
+
+    def test_multiword_task_needs_all_terms_across_heading_and_body(self):
+        issue = {"title": "CSV import"}
+        unit = GuideSection("a.md", 1, "Unit tests", "Check CSV import.")
+        integration = GuideSection("a.md", 5, "Integration", "Run pytest on the CSV suite.")
+        result = retrieve_section(issue, "integration testing", [unit, integration])
+        self.assertIs(result, integration)
