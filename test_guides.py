@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 
 from firstpr import (
     SAMPLE, Guide, GuideSection, load_guides, main, retrieve_section, split_sections,
+    starting_plan,
 )
 
 
@@ -215,3 +216,58 @@ class RetrievalTests(unittest.TestCase):
         integration = GuideSection("a.md", 5, "Integration", "Run pytest on the CSV suite.")
         result = retrieve_section(issue, "integration testing", [unit, integration])
         self.assertIs(result, integration)
+
+
+class StartingPlanTests(unittest.TestCase):
+    def setUp(self):
+        issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+        self.issues = {issue["number"]: issue for issue in issues}
+        self.sections = [s for guide in load_guides() for s in split_sections(guide)]
+
+    def test_blank_row_plan_quotes_one_specific_sentence_and_cites_section(self):
+        plan = starting_plan(self.issues[12], "testing", self.sections)
+        step = (
+            "For a blank row, put an empty line between two records "
+            "and check that both records survive."
+        )
+        self.assertEqual(plan.splitlines(), [
+            "#12 Add a test for a blank CSV row",
+            f"First step from the guide — “{step}”",
+            "Testing the CSV reader — examples/guides/CONTRIBUTING.md#L3",
+        ])
+        source = next(s for s in self.sections if s.heading == "Testing the CSV reader")
+        self.assertIn(step, source.text)
+
+    def test_documentation_plan_cites_both_public_sources(self):
+        url = f"https://github.com/{REPO}/issues/18"
+        issue = dict(self.issues[18], url=url)
+        guide = Guide("CONTRIBUTING.md", LINK + "CONTRIBUTING.md",
+                      "# Guide\n\n## Documentation\n- Keep installation steps in the README.")
+        plan = starting_plan(issue, "docs", split_sections(guide))
+        self.assertIn(url, plan.splitlines())
+        self.assertIn("“Keep installation steps in the README.”", plan)
+        self.assertIn(LINK + "CONTRIBUTING.md#L3", plan)
+
+    def test_no_matching_section_suggests_a_question_without_a_fake_source(self):
+        issue = dict(self.issues[12], url=f"https://github.com/{REPO}/issues/12")
+        for sections in ([], self.sections):
+            with self.subTest(empty=not sections):
+                plan = starting_plan(issue, "benchmarking", sections)
+                self.assertIn(issue["url"], plan)
+                self.assertIn("No matching step", plan)
+                self.assertIn("Question for the maintainer", plan)
+                self.assertIn("benchmarking for #12", plan)
+                self.assertIn("?", plan)
+                self.assertNotIn("#L", plan)
+
+    def test_task_heading_alone_does_not_provide_a_step(self):
+        section = GuideSection("guide.md", 1, "Testing", "CSV tests are maintained here.")
+        plan = starting_plan(self.issues[12], "testing", [section])
+        self.assertIn("No matching step", plan)
+        self.assertNotIn(section.text, plan)
+
+    def test_overlong_instruction_is_not_cut_into_a_partial_quote(self):
+        section = GuideSection("guide.md", 1, "Testing", "Add a test for " + "x" * 250)
+        plan = starting_plan(self.issues[12], "testing", [section])
+        self.assertIn("No matching step", plan)
+        self.assertNotIn("xxx", plan)

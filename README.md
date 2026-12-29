@@ -277,6 +277,35 @@ For #18, the README describes installation. The contribution guide explains how 
 
 Among qualifying sections, the most distinct words shared with the issue title and description win, excluding the task terms. Ties favor the task in the heading, then more shared issue words in the heading, then the first section in input order. A generic task section can still win when no issue-specific words match.
 
+### Draft a starting plan
+
+Run this offline to compare a plan for fictional issue #12 with the same request when no guides are available.
+
+```sh
+python - <<'PY'
+import json
+from firstpr import SAMPLE, load_guides, split_sections, starting_plan
+
+issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+issue = next(item for item in issues if item["number"] == 12)
+sections = [s for guide in load_guides() for s in split_sections(guide)]
+print(starting_plan(issue, "testing", sections))
+print(starting_plan(issue, "testing", []))
+PY
+```
+
+With the sample guides, the plan quotes [Testing the CSV reader](examples/guides/CONTRIBUTING.md#L3).
+
+> For a blank row, put an empty line between two records and check that both records survive.
+
+With no matching step, the plan says so and suggests a question you can ask.
+
+> Where should I start with testing for #12, and how can I verify the change?
+
+`starting_plan` returns plain text. It includes the issue URL when available and cites the selected guide section by file path or URL and starting line. It never sends the question or runs guide commands.
+
+The template looks for a single instruction of at most 240 characters in the retrieved section. It recognizes common English action verbs and favors sentences sharing words with the issue. It can miss instructions that wrap across lines or use unfamiliar wording.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
