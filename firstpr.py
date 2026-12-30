@@ -268,6 +268,57 @@ def retrieve_section(issue, task, sections):
     return best
 
 
+_STEP_START = re.compile(
+    r"^(?:for [^,]+,\s*)?(?:add|check|create|edit|ensure|follow|install|keep|open|"
+    r"put|read|review|run|set|start|test|update|use|verify|write)\b",
+    re.IGNORECASE,
+)
+
+
+def _guide_step(issue, task, section):
+    """Pick one short, verbatim instruction from the retrieved section."""
+    task_terms = _guide_terms(task)
+    topic = _guide_terms(issue["title"] + " " + (issue.get("body") or "")) - task_terms
+    heading = _guide_terms(section.heading)
+    best = None
+    best_score = -1
+    for line in section.text.splitlines():
+        for sentence in re.split(r"(?<=[.!?])\s+", line.strip()):
+            sentence = re.sub(r"^(?:[-*+]|\d+\.)\s+", "", sentence)
+            if len(sentence) > 240 or not _STEP_START.match(sentence):
+                continue
+            terms = _guide_terms(sentence)
+            if not task_terms <= (heading | terms):
+                continue
+            score = len(topic & terms)
+            if not score and not task_terms <= terms:
+                continue
+            if score > best_score:
+                best, best_score = sentence, score
+    return best
+
+
+def starting_plan(issue, task, sections):
+    """Draft a plain-text first step or a question, without contacting anyone."""
+    number = issue["number"]
+    lines = [f"#{number} {issue['title']}"]
+    if issue.get("url"):
+        lines.append(issue["url"])
+
+    section = retrieve_section(issue, task, sections)
+    step = _guide_step(issue, task, section) if section else None
+    if step:
+        lines.append(f'First step from the guide — “{step}”')
+        lines.append(f"{section.heading or 'Guide'} — {section.source}#L{section.line}")
+    else:
+        lines.append("No matching step found in the project guides.")
+        lines.append(
+            f'Question for the maintainer — “Where should I start with {task} '
+            f'for #{number}, and how can I verify the change?”'
+        )
+    return "\n".join(lines)
+
+
 def fetch_guide(repo, endpoint):
     """Read the file returned by GitHub without following links in its contents."""
     with github_get(repo, endpoint) as response:
