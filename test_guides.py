@@ -271,3 +271,82 @@ class StartingPlanTests(unittest.TestCase):
         plan = starting_plan(self.issues[12], "testing", [section])
         self.assertIn("No matching step", plan)
         self.assertNotIn("xxx", plan)
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+        self.issue = next(issue for issue in issues if issue["number"] == 12)
+
+    def plan(self, markdown, task="testing"):
+        guide = Guide("CONTRIBUTING.md", "guide.md", markdown)
+        return starting_plan(self.issue, task, split_sections(guide))
+
+    def test_missing_setup_command_does_not_invent_one(self):
+        plan = self.plan("# Setup\nThe CSV reader needs Python 3.", "setup")
+        self.assertEqual(plan.splitlines(), [
+            "#12 Add a test for a blank CSV row",
+            "No matching step found in the project guides.",
+            "Question for the maintainer — “Where should I start with setup "
+            "for #12, and how can I verify the change?”",
+        ])
+
+    def test_task_and_generic_verb_do_not_make_an_unrelated_guide_relevant(self):
+        for text in ("Run the login tests.", "Add a toolbar icon."):
+            with self.subTest(text=text):
+                plan = self.plan("# Testing\n" + text)
+                self.assertIn("No matching step", plan)
+                self.assertNotIn(text, plan)
+                self.assertNotIn("guide.md", plan)
+
+    def test_only_the_relevant_prose_is_quoted(self):
+        step = "Check that the CSV reader skips empty lines."
+        markdown = (
+            "# Testing\nAdd a release banner. " + step + " Review the marketing copy.\n"
+            "## Releases\nRun the release checklist."
+        )
+        self.assertEqual(self.plan(markdown).splitlines(), [
+            "#12 Add a test for a blank CSV row",
+            f"First step from the guide — “{step}”",
+            "Testing — guide.md#L1",
+        ])
+
+    def test_examples_cannot_supply_a_step_even_when_they_repeat_issue_words(self):
+        for marker in ("```", "~~~"):
+            with self.subTest(marker=marker):
+                markdown = (
+                    f"# Testing\n{marker}text\nRun a blank CSV row test in the example.\n"
+                    f"{marker}\nCheck the CSV reader with empty lines."
+                )
+                plan = self.plan(markdown)
+                self.assertIn("“Check the CSV reader with empty lines.”", plan)
+                self.assertNotIn("example", plan)
+
+    @patch("os.system")
+    @patch("subprocess.Popen")
+    def test_inline_command_is_quoted_verbatim_without_execution(self, popen, system):
+        step = "Run `example-check --case blank` for the CSV row test."
+        plan = self.plan("# Testing\n" + step)
+        popen.assert_not_called()
+        system.assert_not_called()
+        self.assertEqual(plan.splitlines(), [
+            "#12 Add a test for a blank CSV row",
+            f"First step from the guide — “{step}”",
+            "Testing — guide.md#L1",
+        ])
+
+    def test_inline_command_with_punctuation_stays_intact(self):
+        step = "Run `example-check csv . --blank` for the row test."
+        plan = self.plan("# Testing\n" + step + " Review the release notes.")
+        self.assertIn(f"“{step}”", plan)
+        self.assertNotIn("release notes", plan)
+
+    def test_indented_code_alone_cannot_supply_a_step(self):
+        plan = self.plan("# Testing\n\n    Run a blank CSV row test.")
+        self.assertIn("No matching step", plan)
+        self.assertNotIn("Run a blank", plan)
+
+    def test_unclosed_inline_command_cannot_produce_a_partial_step(self):
+        plan = self.plan("# Testing\nRun `example-check csv . --blank")
+        self.assertIn("No matching step", plan)
+        self.assertNotIn("example-check", plan)

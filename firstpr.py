@@ -174,13 +174,10 @@ class GuideSection:
     text: str
 
 
-def _headings(lines):
-    """Yield the index, heading text and number of heading lines outside code fences."""
+def _prose_lines(lines):
+    """Yield original line indices and text outside Markdown code examples."""
     fence = None
-    underline = None
     for index, raw in enumerate(lines):
-        if index == underline:
-            continue
         line = raw.rstrip("\r\n")
         if fence:
             closing = line.rstrip().lstrip(" ")
@@ -198,6 +195,16 @@ def _headings(lines):
             fence = opening[1]
             continue
 
+        if not line.startswith(("    ", "\t")):
+            yield index, line
+
+
+def _headings(lines):
+    """Yield the index, heading text and number of heading lines outside code fences."""
+    underline = None
+    for index, line in _prose_lines(lines):
+        if index == underline:
+            continue
         hashes = re.match(r" {0,3}#{1,6}(?=[ \t]|$)", line)
         if hashes:
             title = line[hashes.end():].rstrip()
@@ -206,7 +213,7 @@ def _headings(lines):
                 title = trimmed
             yield index, title.strip(), 1
         elif (
-            line.strip() and not line.startswith(("    ", "\t"))
+            line.strip()
             and index + 1 < len(lines)
             and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[index + 1].rstrip("\r\n"))
         ):
@@ -268,22 +275,44 @@ def retrieve_section(issue, task, sections):
     return best
 
 
+_STEP_VERBS = (
+    "add check create edit ensure follow install keep open put read review run "
+    "set start test update use verify write"
+).split()
 _STEP_START = re.compile(
-    r"^(?:for [^,]+,\s*)?(?:add|check|create|edit|ensure|follow|install|keep|open|"
-    r"put|read|review|run|set|start|test|update|use|verify|write)\b",
-    re.IGNORECASE,
+    r"^(?:for [^,]+,\s*)?(?:" + "|".join(_STEP_VERBS) + r")\b", re.IGNORECASE
 )
+
+
+def _guide_sentences(line):
+    """Keep inline code intact and discard an unfinished code span."""
+    start = 0
+    delimiter = None
+    for match in re.finditer(r"`+|(?<=[.!?])\s+", line):
+        token = match[0]
+        if token.startswith("`"):
+            if delimiter is None:
+                delimiter = token
+            elif token == delimiter:
+                delimiter = None
+        elif delimiter is None:
+            yield line[start:match.start()]
+            start = match.end()
+    if delimiter is None:
+        yield line[start:]
 
 
 def _guide_step(issue, task, section):
     """Pick one short, verbatim instruction from the retrieved section."""
     task_terms = _guide_terms(task)
     topic = _guide_terms(issue["title"] + " " + (issue.get("body") or "")) - task_terms
+    # A task label or a shared verb like "add" cannot establish relevance.
+    topic.difference_update(_STEP_VERBS)
     heading = _guide_terms(section.heading)
     best = None
-    best_score = -1
-    for line in section.text.splitlines():
-        for sentence in re.split(r"(?<=[.!?])\s+", line.strip()):
+    best_score = 0
+    for _, line in _prose_lines(section.text.splitlines()):
+        for sentence in _guide_sentences(line.strip()):
             sentence = re.sub(r"^(?:[-*+]|\d+\.)\s+", "", sentence)
             if len(sentence) > 240 or not _STEP_START.match(sentence):
                 continue
@@ -291,8 +320,6 @@ def _guide_step(issue, task, section):
             if not task_terms <= (heading | terms):
                 continue
             score = len(topic & terms)
-            if not score and not task_terms <= terms:
-                continue
             if score > best_score:
                 best, best_score = sentence, score
     return best
