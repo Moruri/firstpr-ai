@@ -306,6 +306,34 @@ With no matching step, the plan says so and suggests a question you can ask.
 
 The template looks for a single instruction of at most 240 characters in the retrieved section. It recognizes common English action verbs and favors sentences sharing words with the issue. It can miss instructions that wrap across lines or use unfamiliar wording.
 
+## Milestone 4 demo · Trace a first step to its source
+
+A contributor knows Python and pytest. Which issue can they start with, and where does the project explain the first step? Run this offline from the repository root.
+
+```sh
+python - <<'PY'
+import json
+from firstpr import SAMPLE, load_guides, matching_issues, split_sections, starting_plan
+
+issues = json.loads(SAMPLE.read_text(encoding="utf-8"))
+issue, = matching_issues(issues, ["python", "pytest"])
+sections = [s for guide in load_guides() for s in split_sections(guide)]
+print(starting_plan(issue, "testing", sections))
+PY
+```
+
+```text
+#12 Add a test for a blank CSV row
+First step from the guide — “For a blank row, put an empty line between two records and check that both records survive.”
+Testing the CSV reader — examples/guides/CONTRIBUTING.md#L3
+```
+
+Open [Testing the CSV reader](examples/guides/CONTRIBUTING.md#L3) in the fictional RowScope guide. The heading starts on line 3. The second sentence on line 5 is the exact quote. It tells you what input to try and what to check.
+
+A section may match the task while its instructions describe a different issue. FirstPR requires the quoted sentence to share an issue term beyond the task and common action verbs. It skips fenced and indented code examples. Inline commands stay in the quoted text and are never executed. Word overlap can still miss a paraphrase or select a misleading sentence, so check the linked source.
+
+Run `python -m unittest -v test_guides.EvidenceTests` to check missing setup instructions, unrelated text and command handling. When no step qualifies, the plan suggests a question instead of guessing a command.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
