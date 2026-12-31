@@ -334,6 +334,23 @@ A section may match the task while its instructions describe a different issue. 
 
 Run `python -m unittest -v test_guides.EvidenceTests` to check missing setup instructions, unrelated text and command handling. When no step qualifies, the plan suggests a question instead of guessing a command.
 
+## Milestone 5 · Preview a workshop search
+
+Install the optional Streamlit dependency and launch the form from the repository root.
+
+```sh
+python -m pip install -r requirements-ui.txt
+python -m streamlit run app.py
+```
+
+Open the local URL shown in your terminal. Leave **Repository** blank and select **Preview search**. The preview shows the offline sample of eight fictional issues, the default skills `python, pytest` and no interest restriction.
+
+- To try a public repository name, enter `Moruri/firstpr-ai` in **Repository**. This form checks the format locally. It does not fetch or rank issues yet.
+- Separate skills and optional interests with commas. For example, `data science, CSV` keeps “data science” together.
+- Clear **Skills** and submit again. The preview disappears and the form asks for at least one skill, with examples.
+
+Run `python -m unittest -v test_app` to exercise the form offline. Without Streamlit, the four form tests are skipped and the CLI still works with the Python standard library.
+
 ## Build plan
 
 Each milestone ends in a demo. Follow the [daily checklist](ROADMAP.md) for the acceptance checks and the sample data.
