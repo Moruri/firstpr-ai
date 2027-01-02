@@ -65,7 +65,7 @@ A good result shows up to three issue links, the reason each one fits and a conc
 **Demo on Day 25** — A mentee can go from a skill list to a justified issue choice in a browser.
 
 - [x] **Day 21 · Build a Streamlit form.** Add fields for a repository, skills and interests. Default to the offline example. Verify empty skills trigger a useful message.
-- [ ] **Day 22 · Show the top three.** Display issue titles, links when available and match reasons. Verify the interface agrees with the CLI for one shared input.
+- [x] **Day 22 · Show the top three.** Display issue titles, links when available and match reasons. Verify the interface agrees with the CLI for one shared input.
 - [ ] **Day 23 · Open the starting plan.** Let the user expand an issue to see the first step and source. Check that switching issues changes the cited evidence.
 - [ ] **Day 24 · Handle interruptions.** Add visible loading, retry and empty-result states. Simulate a failed second search and confirm it does not show the first search's matches as new results.
 - [ ] **Day 25 · Test the workshop flow.** Add a repeatable browser or Streamlit test from entering skills to reading a cited step. Write a 60-second walkthrough that a mentor can use offline.

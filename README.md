@@ -334,7 +334,7 @@ A section may match the task while its instructions describe a different issue. 
 
 Run `python -m unittest -v test_guides.EvidenceTests` to check missing setup instructions, unrelated text and command handling. When no step qualifies, the plan suggests a question instead of guessing a command.
 
-## Milestone 5 · Preview a workshop search
+## Milestone 5 · Find issues in Streamlit
 
 Install the optional Streamlit dependency and launch the form from the repository root.
 
@@ -343,13 +343,14 @@ python -m pip install -r requirements-ui.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL shown in your terminal. Leave **Repository** blank and select **Preview search**. The preview shows the offline sample of eight fictional issues, the default skills `python, pytest` and no interest restriction.
+Open the local URL shown in your terminal. Leave **Repository** and **Interests** blank and select **Find issues**. The default skills `python, pytest` match only #12 in the offline sample. Each result shows its title, matching labels and score breakdown.
 
-- To try a public repository name, enter `Moruri/firstpr-ai` in **Repository**. This form checks the format locally. It does not fetch or rank issues yet.
-- Separate skills and optional interests with commas. For example, `data science, CSV` keeps “data science” together.
-- Clear **Skills** and submit again. The preview disappears and the form asks for at least one skill, with examples.
+- To compare the top three with the CLI, enter `javascript, css` in **Skills**. Both interfaces return #52, #37 and #41 in that order. Run `python -m firstpr --skill javascript --skill css` to check the scores.
+- Adding **Interests** switches to text search across titles and descriptions. Separate entries with commas. Try `csv` in **Skills** and `blank row` in **Interests**. Issue #12 matches all three words, with cosine similarity 0.588.
+- To search a public repository, enter `Moruri/firstpr-ai` in **Repository**. This makes a GitHub request. When an issue has a GitHub link, use **View #… on GitHub** to open it. Fictional issues have no links.
+- Clear **Skills** and submit again. The results disappear and the form asks for at least one skill, with examples.
 
-Run `python -m unittest -v test_app` to exercise the form offline. Without Streamlit, the four form tests are skipped and the CLI still works with the Python standard library.
+Run `python -m unittest -v test_app` to exercise the form offline, including a saved GitHub response and a comparison against the CLI. Without Streamlit, the form tests are skipped and the CLI still works with the Python standard library.
 
 ## Build plan
 
