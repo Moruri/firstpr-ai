@@ -424,6 +424,17 @@ def is_rate_limited(error):
     )
 
 
+def match_reason(match):
+    """Explain the shared labels or words and score in both interfaces."""
+    if isinstance(match, TextMatch):
+        detail = f"cosine {match.score:.3f}"
+    else:
+        count = len(match.shared)
+        unit = "skill" if count == 1 else "skills"
+        detail = f"score {match.score} = {count} {unit} + {match.beginner_bonus} beginner bonus"
+    return f"[{', '.join(match.shared)}] ({detail})"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Find available issues or load guides from the sample or a public repository."
@@ -498,13 +509,7 @@ def main(argv=None):
 
     for match in matches:
         issue = match.issue
-        if args.method == "text":
-            detail = f"cosine {match.score:.3f}"
-        else:
-            count = len(match.shared)
-            unit = "skill" if count == 1 else "skills"
-            detail = f"score {match.score} = {count} {unit} + {match.beginner_bonus} beginner bonus"
-        print(f"#{issue['number']} {issue['title']} [{', '.join(match.shared)}] ({detail})")
+        print(f"#{issue['number']} {issue['title']} {match_reason(match)}")
         if issue.get("url"):
             print(issue["url"])
 
